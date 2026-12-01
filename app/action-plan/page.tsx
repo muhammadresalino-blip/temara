@@ -2,25 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import ActionPlanEditor from "@/components/ActionPlanEditor";
+import type { ActionPlan } from "@/schemas/action-plan.schema";
+import { finalizePlan, hasEdits } from "@/lib/action-plan-edits";
 
-type Priority = {
-  title: string;
-  why: string;
-  steps: string[];
-  category?: string;
-};
+const STORAGE_KEY = "temara_plan";
 
-type Plan = {
-  summary: string;
-  possibleContributors: string[];
-  strengthsAndSupports: string[];
-  priorities: Priority[];
-  reflectionPrompts: string[];
-  professionalSupport: null | { suggestion: string; reason: string };
-  disclaimer: string;
-};
-
-function planToText(plan: Plan): string {
+function planToText(plan: ActionPlan): string {
   const lines: string[] = [];
   lines.push("Langkah kecil yang bisa dicoba", "");
   lines.push(`Ringkasan: ${plan.summary}`, "");
@@ -54,16 +42,20 @@ function planToText(plan: Plan): string {
 }
 
 export default function ActionPlanPage() {
-  const [plan, setPlan] = useState<Plan | null>(null);
+  const [plan, setPlan] = useState<ActionPlan | null>(null);
+  const [originalPlan, setOriginalPlan] = useState<ActionPlan | null>(null);
+  const [draft, setDraft] = useState<ActionPlan | null>(null);
+  const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const raw = sessionStorage.getItem("temara_plan");
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return;
 
-    let storedPlan: Plan | null = null;
+    let storedPlan: ActionPlan | null = null;
     try {
-      storedPlan = JSON.parse(raw) as Plan;
+      storedPlan = JSON.parse(raw) as ActionPlan;
     } catch {
       storedPlan = null;
     }
@@ -72,7 +64,42 @@ export default function ActionPlanPage() {
     // system to React. Hydrating it once after mount is intentional.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlan(storedPlan);
+    setOriginalPlan(storedPlan);
   }, []);
+
+  const persist = (next: ActionPlan) => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  };
+
+  const startEditing = () => {
+    if (!plan) return;
+    setDraft(plan);
+    setEditing(true);
+    setNotice(null);
+  };
+
+  const saveEdits = () => {
+    if (!draft) return;
+    const saved = finalizePlan(draft);
+    setPlan(saved);
+    setDraft(null);
+    setEditing(false);
+    persist(saved);
+    setNotice("Perubahan disimpan di tab ini.");
+  };
+
+  const cancelEditing = () => {
+    setDraft(null);
+    setEditing(false);
+    setNotice(null);
+  };
+
+  const revertEdits = () => {
+    if (!originalPlan) return;
+    setPlan(originalPlan);
+    persist(originalPlan);
+    setNotice("Rencana dikembalikan ke saran awal.");
+  };
 
   const copyPlan = async () => {
     if (!plan) return;
@@ -81,6 +108,7 @@ export default function ActionPlanPage() {
       setCopied(true);
     } catch {
       setCopied(false);
+      setNotice("Tidak dapat menyalin otomatis. Pilih teks lalu salin manual.");
     }
   };
 
@@ -118,6 +146,8 @@ export default function ActionPlanPage() {
     );
   }
 
+  const edited = originalPlan ? hasEdits(originalPlan, plan) : false;
+
   return (
     <div className="flex flex-1 justify-center bg-background px-4 py-10">
       <main id="main-content" className="w-full max-w-2xl">
@@ -128,117 +158,150 @@ export default function ActionPlanPage() {
           Saran umum, bukan diagnosis atau pengganti bantuan profesional.
         </p>
 
-        <section className="mt-6 rounded-xl border border-border bg-surface p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
-            Ringkasan
-          </h2>
-          <p className="mt-2 text-text">{plan.summary}</p>
-        </section>
+        <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm text-primary">
+          {notice ?? ""}
+        </p>
 
-        {plan.possibleContributors.length > 0 && (
-          <section className="mt-4 rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
-              Hal yang mungkin berkontribusi
-            </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
-              {plan.possibleContributors.map((c, i) => (
-                <li key={i}>{c}</li>
+        {editing && draft ? (
+          <ActionPlanEditor
+            plan={draft}
+            onChange={setDraft}
+            onSave={saveEdits}
+            onCancel={cancelEditing}
+          />
+        ) : (
+          <>
+            <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
+                Ringkasan
+              </h2>
+              <p className="mt-2 text-text">{plan.summary}</p>
+            </section>
+
+            {plan.possibleContributors.length > 0 && (
+              <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
+                  Hal yang mungkin berkontribusi
+                </h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
+                  {plan.possibleContributors.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {plan.strengthsAndSupports.length > 0 && (
+              <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
+                  Kekuatan atau dukungan
+                </h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
+                  {plan.strengthsAndSupports.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="mt-4 space-y-3">
+              {plan.priorities.slice(0, 3).map((p, i) => (
+                <article
+                  key={i}
+                  className="rounded-xl border border-border bg-surface p-5"
+                >
+                  <h3 className="font-semibold text-primary">{p.title}</h3>
+                  <p className="mt-1 text-sm text-muted-text">{p.why}</p>
+                  <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-text">
+                    {p.steps.map((s, j) => (
+                      <li key={j}>{s}</li>
+                    ))}
+                  </ol>
+                </article>
               ))}
-            </ul>
-          </section>
-        )}
+            </section>
 
-        {plan.strengthsAndSupports.length > 0 && (
-          <section className="mt-4 rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
-              Kekuatan atau dukungan
-            </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
-              {plan.strengthsAndSupports.map((c, i) => (
-                <li key={i}>{c}</li>
-              ))}
-            </ul>
-          </section>
-        )}
+            {plan.reflectionPrompts.length > 0 && (
+              <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
+                  Pertanyaan refleksi (opsional)
+                </h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
+                  {plan.reflectionPrompts.map((q, i) => (
+                    <li key={i}>{q}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-        <section className="mt-4 space-y-3">
-          {plan.priorities.slice(0, 3).map((p, i) => (
-            <article
-              key={i}
-              className="rounded-xl border border-border bg-surface p-5"
+            {plan.professionalSupport && (
+              <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
+                  Dukungan profesional
+                </h2>
+                <p className="mt-2 text-text">
+                  {plan.professionalSupport.suggestion}
+                </p>
+                <p className="mt-1 text-sm text-muted-text">
+                  {plan.professionalSupport.reason}
+                </p>
+              </section>
+            )}
+
+            <p
+              role="note"
+              className="mt-6 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm text-warning"
             >
-              <h3 className="font-semibold text-primary">{p.title}</h3>
-              <p className="mt-1 text-sm text-muted-text">{p.why}</p>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-text">
-                {p.steps.map((s, j) => (
-                  <li key={j}>{s}</li>
-                ))}
-              </ol>
-            </article>
-          ))}
-        </section>
-
-        {plan.reflectionPrompts.length > 0 && (
-          <section className="mt-4 rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
-              Pertanyaan refleksi (opsional)
-            </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
-              {plan.reflectionPrompts.map((q, i) => (
-                <li key={i}>{q}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {plan.professionalSupport && (
-          <section className="mt-4 rounded-xl border border-border bg-surface p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
-              Dukungan profesional
-            </h2>
-            <p className="mt-2 text-text">
-              {plan.professionalSupport.suggestion}
+              {plan.disclaimer}
             </p>
-            <p className="mt-1 text-sm text-muted-text">
-              {plan.professionalSupport.reason}
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={startEditing}
+                className="flex-1 rounded-lg border border-primary px-4 py-3 font-medium text-primary hover:bg-accent-soft"
+              >
+                Ubah rencana
+              </button>
+              <button
+                type="button"
+                onClick={copyPlan}
+                className="flex-1 rounded-lg bg-primary px-4 py-3 text-white hover:bg-primary-hover"
+              >
+                {copied ? "Tersalin" : "Salin"}
+              </button>
+              <button
+                type="button"
+                onClick={downloadPlan}
+                className="flex-1 rounded-lg bg-primary px-4 py-3 text-white hover:bg-primary-hover"
+              >
+                Unduh
+              </button>
+            </div>
+
+            {edited && (
+              <button
+                type="button"
+                onClick={revertEdits}
+                className="mt-3 text-sm text-muted-text underline hover:text-text"
+              >
+                Kembalikan ke saran awal
+              </button>
+            )}
+
+            <Link
+              href="/consultation"
+              className="mt-4 inline-block rounded-lg border border-border px-4 py-3 text-center text-text hover:bg-accent-soft"
+            >
+              Kembali ke konsultasi
+            </Link>
+
+            <p className="mt-4 text-xs text-muted-text">
+              Rencana ini hanya tersimpan sementara di tab ini. Salin atau unduh
+              sebelum menutup halaman.
             </p>
-          </section>
+          </>
         )}
-
-        <p
-          role="note"
-          className="mt-6 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm text-warning"
-        >
-          {plan.disclaimer}
-        </p>
-
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={copyPlan}
-            className="flex-1 rounded-lg bg-primary px-4 py-3 text-white hover:bg-primary-hover"
-          >
-            {copied ? "Tersalin" : "Salin"}
-          </button>
-          <button
-            type="button"
-            onClick={downloadPlan}
-            className="flex-1 rounded-lg bg-primary px-4 py-3 text-white hover:bg-primary-hover"
-          >
-            Unduh
-          </button>
-          <Link
-            href="/consultation"
-            className="flex-1 rounded-lg border border-border px-4 py-3 text-center text-text hover:bg-accent-soft"
-          >
-            Kembali ke konsultasi
-          </Link>
-        </div>
-
-        <p className="mt-4 text-xs text-muted-text">
-          Rencana ini hanya tersimpan sementara di tab ini. Salin atau unduh
-          sebelum menutup halaman.
-        </p>
       </main>
     </div>
   );

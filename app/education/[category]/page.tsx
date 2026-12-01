@@ -6,6 +6,10 @@ import {
   loadArticle,
 } from "@/lib/education";
 
+// The article is fully static and tiny: reading `params` blocks on purpose so
+// the page renders the article directly instead of an instant placeholder.
+export const instant = false;
+
 export function generateStaticParams() {
   return EDUCATION_CATEGORIES.map((category) => ({ category: category.slug }));
 }
