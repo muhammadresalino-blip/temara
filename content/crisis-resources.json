@@ -1,0 +1,11 @@
+{
+  "status": "UNVERIFIED_EMPTY",
+  "verifiedAt": null,
+  "verificationProtocol": [
+    "Only add a resource after an operator has contacted the provider and confirmed, in writing: the public name, the exact phone number, the coverage region, the operating hours, and the cost.",
+    "Record who verified it and the date. Never infer a number from memory, a blog post, a search snippet, or a model output.",
+    "Re-verify every resource at least every 6 months and immediately after any reported outage or change.",
+    "If a number cannot be re-verified, remove it. An empty list with the fallback copy in lib/safety.ts is safer than a wrong number."
+  ],
+  "resources": []
+}

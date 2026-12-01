@@ -1,36 +1,149 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Temara
 
-## Getting Started
+Ruang anonim dan gratis untuk edukasi kesehatan mental serta dukungan awal
+dengan AI. Tanpa akun, tanpa pembayaran, tanpa riwayat percakapan yang disimpan.
 
-First, run the development server:
+> **Bukan diagnosis, bukan terapi, dan bukan layanan darurat.** AI tidak dapat
+> memantau kondisi pengguna atau menghubungi bantuan. Jika ada risiko langsung,
+> hubungi nomor darurat setempat (119) atau orang yang dipercaya.
+
+## Cara kerja privasi
+
+| Aspek | Perilaku |
+| --- | --- |
+| Identitas | Tidak ada login, nama, atau email. Sesi diwakili token acak. |
+| Penyimpanan | Konteks percakapan hanya di memori server, tidak di database. |
+| Kedaluwarsa | Idle 30 menit, absolut 2 jam. |
+| Cookie | `temara_session`, `HttpOnly`, `SameSite=Strict`, `Secure` di produksi. |
+| Action Plan | Dihitung dari konteks sementara, tidak disimpan di server; pengguna dapat menyalin/mengunduh dari browser. |
+| Log | Tidak ada isi pesan, prompt, atau kunci API yang dicatat. |
+
+Menutup sesi (`DELETE /api/sessions`) langsung menghapus konteks dan cookie.
+
+## Tumpukan teknologi
+
+- Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
+- Tailwind CSS 4 (design token di `app/globals.css`)
+- Zod untuk validasi input dan skema Action Plan
+- Vitest untuk unit + integration test
+
+## Menjalankan secara lokal
 
 ```bash
+npm install
+cp .env.example .env.local   # Windows: copy .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka <http://localhost:3000>. Provider default adalah `mock`, sehingga tidak
+diperlukan kunci API untuk mencoba alur lengkap.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Variabel lingkungan
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Nama | Wajib | Keterangan |
+| --- | --- | --- |
+| `AI_PROVIDER` | tidak | `mock` (default), `openai`, `anthropic`, atau `9router`. |
+| `AI_MODEL` | tidak | Override model; kosong berarti default provider. |
+| `AI_PROVIDER_KEY` | untuk provider nyata | **Hanya server.** Jangan pernah memakai `NEXT_PUBLIC_`. |
+| `NINE_ROUTER_ENDPOINT` | untuk `9router` | Endpoint router internal. |
+| `MAX_MESSAGE_CHARS` | tidak | Batas panjang pesan, default `4000`. |
 
-## Learn More
+Salinan `.env.example` boleh di-commit; `.env.local` dan `.env*` lain
+di-ignore oleh git.
 
-To learn more about Next.js, take a look at the following resources:
+## Skrip
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run dev        # server pengembangan
+npm run build      # build produksi
+npm start          # jalankan hasil build
+npm run lint       # ESLint
+npm run typecheck  # tsc --noEmit
+npm test           # Vitest sekali jalan
+npm run test:watch # Vitest mode watch
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Rute
 
-## Deploy on Vercel
+| Rute | Tipe | Fungsi |
+| --- | --- | --- |
+| `/` | static | Beranda dan penjelasan singkat. |
+| `/consultation` | client | Persetujuan privasi → chat → Action Plan → akhiri sesi. |
+| `/action-plan` | client | Menampilkan, menyalin, dan mengunduh rencana dari `sessionStorage`. |
+| `/education` | static | Katalog materi edukasi. |
+| `/education/[category]` | static | Artikel Markdown; slug divalidasi di `proxy.ts`. |
+| `/privacy` | static | Pemberitahuan privasi dan keselamatan. |
+| `POST /api/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`). |
+| `DELETE /api/sessions` | API | Mengakhiri sesi dan menghapus konteks. |
+| `POST /api/chat` | API | Pesan → deteksi krisis → provider → filter output. |
+| `POST /api/action-plan` | API | Action Plan maksimum 3 prioritas; ditekan saat krisis. |
+| `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Arsitektur keamanan
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Deteksi krisis deterministik** (`lib/safety.ts`) berjalan sebelum provider
+   dipanggil. Mencakup bahasa Indonesia formal, slang, typo, dan frasa ambigu.
+   Status krisis bersifat *sticky* untuk sisa sesi.
+2. **Prompt injection** dideteksi dan dijawab dengan penolakan aman.
+3. **Output filtering** berlaku untuk semua provider: klaim diagnosis, resep,
+   instruksi menyakiti diri, dan klaim kepastian diganti dengan pesan aman.
+4. **Validasi input** dengan Zod, batas panjang pesan, dan rate limit
+   (60 detik / 10 permintaan per IP+sesi).
+5. **Provider terisolasi di server** (`lib/ai-provider-*`), dengan timeout,
+   retry terbatas, dan circuit breaker.
+6. **Header keamanan** di `next.config.ts`: CSP, HSTS (produksi),
+   `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+   `Permissions-Policy`.
+
+### Nomor bantuan krisis
+
+`content/crisis-resources.json` sengaja **kosong**. Hanya entri dengan
+`status: "VERIFIED"` yang dimuat, dan nomor placeholder (misalnya
+`0812-3456-7890`) otomatis ditolak. Tambahkan nomor hanya setelah verifikasi
+tertulis dengan penyedia layanan; lihat protokol di dalam file tersebut.
+Selama daftar kosong, UI menampilkan arahan untuk menghubungi 119 atau orang
+yang dipercaya.
+
+## Konten edukasi
+
+Artikel berada di `content/education/*.md` dengan frontmatter sederhana
+(`title`, `summary`, `lastReviewed`). `components/Markdown.tsx` hanya
+merender subset Markdown yang dipakai (heading, paragraf, list, blockquote,
+bold, link) sehingga HTML mentah tidak pernah dieksekusi.
+
+## Pengujian
+
+```bash
+npm test
+```
+
+Cakupan saat ini:
+
+- `tests/unit/session.test.ts` — TTL, refresh, batas absolut, hapus sesi,
+  status krisis sticky, batas konteks.
+- `tests/safety/crisis.test.ts` — deteksi krisis, prompt injection, filter
+  output, ledger resource krisis.
+- `tests/api/routes.test.ts` — kontrak API: sesi, cookie, krisis, action plan,
+  rate limit, penghapusan sesi.
+- `tests/action-plan.test.ts` — skema dan pembentukan Action Plan.
+
+## Kesiapan produksi
+
+Sebelum deploy publik:
+
+- [ ] Tinjau DPA provider (retensi, pelatihan model, lokasi pemrosesan) lalu
+      set `AI_PROVIDER` dan `AI_PROVIDER_KEY` di secret manager.
+- [ ] Ganti penyimpanan sesi dan rate limit in-memory dengan Redis agar
+      konsisten di banyak instance.
+- [ ] Verifikasi nomor bantuan krisis dan isi ledger.
+- [ ] Aktifkan HTTPS dan pastikan `Strict-Transport-Security` terkirim.
+- [ ] Siapkan monitoring error tanpa mencatat isi percakapan.
+- [ ] Tinjau ulang CSP bersama tim keamanan sebelum rilis.
+
+## Batasan yang diketahui
+
+- Sesi dan rate limit disimpan di memori proses; restart atau multiple
+  instance akan mengosongkannya.
+- Action Plan dibentuk secara deterministik dari topik percakapan, belum
+  memanggil provider untuk output terstruktur.
+- Daftar resource krisis kosong sampai verifikasi selesai.

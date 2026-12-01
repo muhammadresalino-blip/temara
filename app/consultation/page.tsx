@@ -1,0 +1,429 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+type CrisisResource = {
+  name: string;
+  phone: string;
+  region: string;
+  notes?: string;
+};
+
+const MAX_MESSAGE_CHARS = 4000;
+
+export default function ConsultationPage() {
+  const router = useRouter();
+  const [consented, setConsented] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [crisis, setCrisis] = useState(false);
+  const [resources, setResources] = useState<CrisisResource[]>([]);
+  const [expired, setExpired] = useState(false);
+
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  // Keep the latest message in view without stealing focus.
+  useEffect(() => {
+    if (logRef.current) {
+      logRef.current.scrollTop = logRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  async function startSession() {
+    setStarting(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ privacyNoticeAccepted: true }),
+      });
+
+      if (!response.ok) {
+        setError(
+          "Sesi belum dapat dimulai. Coba lagi sebentar lagi atau baca edukasi terlebih dahulu."
+        );
+        return;
+      }
+
+      setConsented(true);
+      setExpired(false);
+      requestAnimationFrame(() => inputRef.current?.focus());
+    } catch {
+      setError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text || sending) return;
+
+    setMessages((prev) => [...prev, { role: "user", content: text }]);
+    setInput("");
+    setSending(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (response.status === 410) {
+          setExpired(true);
+          setError("Sesi telah berakhir. Mulai sesi baru untuk melanjutkan.");
+        } else {
+          setError(
+            data?.message ??
+              "Layanan AI sementara tidak tersedia. Kamu tetap dapat membaca edukasi."
+          );
+        }
+        return;
+      }
+
+      if (data?.state === "CRISIS") {
+        setCrisis(true);
+        setResources(Array.isArray(data.resources) ? data.resources : []);
+      }
+
+      if (typeof data?.reply === "string" && data.reply.trim()) {
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: data.reply },
+        ]);
+      }
+    } catch {
+      setError(
+        "Koneksi terputus. Pesanmu tidak terkirim. Kamu tetap dapat membaca edukasi."
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function createPlan() {
+    if (planLoading) return;
+    setPlanLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/action-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ generate: true }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (response.status === 410) {
+          setExpired(true);
+          setError("Sesi telah berakhir. Mulai sesi baru untuk membuat ringkasan.");
+        } else {
+          setError(
+            data?.message ??
+              "Ringkasan belum dapat dibuat. Kamu tetap dapat membaca edukasi."
+          );
+        }
+        return;
+      }
+
+      if (data?.state === "CRISIS") {
+        setCrisis(true);
+        setResources(Array.isArray(data.resources) ? data.resources : []);
+        return;
+      }
+
+      if (data?.state === "READY" && data.plan) {
+        // The plan only lives in this tab; it is never stored on the server.
+        sessionStorage.setItem("temara_plan", JSON.stringify(data.plan));
+        router.push("/action-plan");
+      }
+    } catch {
+      setError("Koneksi terputus saat membuat ringkasan. Silakan coba lagi.");
+    } finally {
+      setPlanLoading(false);
+    }
+  }
+
+  async function endSession() {
+    try {
+      await fetch("/api/sessions", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+    } catch {
+      // Even if the request fails, drop the local view of the conversation.
+    } finally {
+      setConsented(false);
+      setMessages([]);
+      setInput("");
+      setError(null);
+      setCrisis(false);
+      setResources([]);
+      setExpired(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-1 justify-center bg-background px-4 py-10">
+      <main id="main-content" className="w-full max-w-2xl">
+        <p className="text-sm font-medium text-primary">Temara</p>
+        <h1 className="mt-1 text-3xl font-semibold text-text">
+          Konsultasi AI Anonim
+        </h1>
+        <p className="mt-2 text-sm text-muted-text">
+          Ruang dengar yang tenang. Bukan diagnosis, bukan layanan darurat.
+        </p>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 rounded-lg border border-danger/40 bg-danger/5 p-4 text-sm text-danger"
+          >
+            {error}
+            {expired && (
+              <button
+                type="button"
+                onClick={startSession}
+                className="mt-3 block rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary-hover"
+              >
+                Mulai sesi baru
+              </button>
+            )}
+          </div>
+        )}
+
+        {!consented && (
+          <section className="mt-6 rounded-xl border border-border bg-surface p-6">
+            <h2 className="text-lg font-semibold text-text">
+              Sebelum kamu mulai
+            </h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-text">
+              <li>
+                Percakapan bersifat sementara dan anonim. Kami tidak menyimpan
+                riwayat chat di database.
+              </li>
+              <li>
+                AI bukan pengganti profesional kesehatan, dokter, atau psikiater.
+                Kami tidak memberikan diagnosis atau resep.
+              </li>
+              <li>
+                Setiap sesi berakhir setelah 30 menit tidak aktif atau maksimal
+                2 jam sejak dimulai.
+              </li>
+              <li>
+                Setelah sesi berakhir, konteks percakapan dihapus dari server.
+                Salin atau unduh Action Plan sebelum menutup sesi.
+              </li>
+              <li>
+                Jangan memasukkan identitas pribadi seperti nama lengkap, alamat,
+                atau nomor telepon.
+              </li>
+            </ul>
+
+            <p className="mt-4 text-sm text-muted-text">
+              Baca penjelasan lengkap di{" "}
+              <Link
+                href="/privacy"
+                className="font-medium text-primary underline"
+              >
+                halaman Privasi &amp; Keselamatan
+              </Link>
+              .
+            </p>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={startSession}
+                disabled={starting}
+                className="flex-1 rounded-lg bg-primary px-5 py-3 font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {starting ? "Menyiapkan sesi..." : "Saya mengerti, mulai"}
+              </button>
+              <Link
+                href="/"
+                className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft"
+              >
+                Kembali ke beranda
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {consented && (
+          <section className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-text">
+                Sesi aktif · otomatis berakhir setelah 30 menit tidak aktif
+              </p>
+              <button
+                type="button"
+                onClick={endSession}
+                className="rounded-lg border border-danger/50 px-3 py-1.5 text-sm text-danger hover:bg-danger/5"
+              >
+                Akhiri sesi
+              </button>
+            </div>
+
+            <div
+              ref={logRef}
+              role="log"
+              aria-live="polite"
+              aria-label="Percakapan konsultasi"
+              className="mt-3 max-h-[24rem] min-h-[12rem] space-y-3 overflow-y-auto rounded-xl border border-border bg-surface p-4"
+            >
+              {messages.length === 0 && (
+                <p className="text-sm text-muted-text">
+                  Tulis apa yang sedang kamu rasakan. Tidak ada jawaban yang
+                  benar atau salah di sini.
+                </p>
+              )}
+
+              {messages.map((message, index) => (
+                <div
+                  key={index}
+                  className={
+                    message.role === "user"
+                      ? "ml-auto max-w-[85%] rounded-xl bg-primary px-4 py-3 text-sm text-white"
+                      : "mr-auto max-w-[85%] whitespace-pre-wrap rounded-xl bg-accent-soft px-4 py-3 text-sm text-text"
+                  }
+                >
+                  <span className="sr-only">
+                    {message.role === "user" ? "Kamu: " : "Temara: "}
+                  </span>
+                  {message.content}
+                </div>
+              ))}
+
+              {sending && (
+                <p className="text-sm text-muted-text" aria-live="polite">
+                  Temara sedang menulis...
+                </p>
+              )}
+            </div>
+
+            {crisis && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-warning/40 bg-warning/5 p-5 text-sm text-text"
+              >
+                <h2 className="font-semibold text-warning">
+                  Kamu tidak sendirian
+                </h2>
+                <p className="mt-2">
+                  Jika kamu berada dalam bahaya langsung, hubungi layanan darurat
+                  setempat (119) atau orang yang kamu percaya sekarang. AI tidak
+                  dapat memantau kondisimu atau menghubungi bantuan atas namamu.
+                </p>
+
+                {resources.length > 0 ? (
+                  <ul className="mt-3 space-y-2">
+                    {resources.map((resource, index) => (
+                      <li key={index}>
+                        <span className="font-medium">{resource.name}</span>
+                        {" — "}
+                        <a
+                          href={`tel:${resource.phone.replace(/[^+\d]/g, "")}`}
+                          className="font-medium text-primary underline"
+                        >
+                          {resource.phone}
+                        </a>{" "}
+                        <span className="text-muted-text">
+                          ({resource.region})
+                        </span>
+                        {resource.notes && (
+                          <span className="block text-xs text-muted-text">
+                            {resource.notes}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-xs text-muted-text">
+                    Daftar kontak krisis untuk wilayahmu belum terverifikasi di
+                    platform ini. Gunakan nomor darurat setempat atau hubungi
+                    fasilitas kesehatan terdekat.
+                  </p>
+                )}
+
+                <p className="mt-3 text-xs text-muted-text">
+                  Action Plan biasa dinonaktifkan saat kondisi krisis terdeteksi.
+                </p>
+              </div>
+            )}
+
+            <form onSubmit={sendMessage} className="mt-4">
+              <label
+                htmlFor="chat-input"
+                className="block text-sm font-medium text-text"
+              >
+                Pesanmu
+              </label>
+              <textarea
+                id="chat-input"
+                ref={inputRef}
+                rows={3}
+                value={input}
+                onChange={(event) =>
+                  setInput(event.target.value.slice(0, MAX_MESSAGE_CHARS))
+                }
+                placeholder="Tulis tentang apa yang kamu rasakan atau hadapi..."
+                className="mt-2 w-full resize-none rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text placeholder:text-muted-text"
+                maxLength={MAX_MESSAGE_CHARS}
+              />
+              <div className="mt-1 flex justify-between text-xs text-muted-text">
+                <span>Jangan masukkan identitas pribadi.</span>
+                <span>
+                  {input.length}/{MAX_MESSAGE_CHARS}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="submit"
+                  disabled={sending || !input.trim() || expired}
+                  className="flex-1 rounded-lg bg-primary px-5 py-3 font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {sending ? "Mengirim..." : "Kirim"}
+                </button>
+                <button
+                  type="button"
+                  onClick={createPlan}
+                  disabled={planLoading || crisis || messages.length === 0}
+                  className="flex-1 rounded-lg border border-primary px-5 py-3 font-medium text-primary hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {planLoading ? "Menyusun..." : "Buat ringkasan langkah"}
+                </button>
+              </div>
+            </form>
+
+            <p className="mt-4 text-xs text-muted-text">
+              Ringkasan hanya disimpan sementara di tab ini. Salin atau unduh
+              sebelum sesi berakhir.
+            </p>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

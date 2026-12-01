@@ -15,13 +15,18 @@
  * - Do not persist to durable database, backups, or analytics
  */
 
-import type { APIRoute } from "next";
+type StoredMessage = { role: "user" | "assistant"; content: string };
 
 type SessionData = {
   createdAt: number; // timestamp in ms
   lastActivityAt: number; // timestamp in ms
   absoluteExpiresAt: number; // timestamp in ms
+  crisis: boolean; // once true, stays true for the session
+  messages: StoredMessage[]; // ephemeral context, deleted with the session
 };
+
+// Bound memory and context size (Security.md: batas jumlah pesan).
+const MAX_CONTEXT_MESSAGES = 20;
 
 // In-memory session store (MVP only)
 // For production, use Redis with TTL and encryption-in-transit
@@ -35,15 +40,8 @@ const SESSION_ABSOLUTE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours absolute
  * Generate a cryptographically random opaque session ID.
  * Per Security.md: session ID acak, berumur pendek, tidak mengandung informasi pengguna.
  */
-function generateSessionId(): string {
-  // Use crypto.getRandomBytes for session token
-  const bytes = new Uint8Array(16); // 128-bit token
-  crypto.getRandomBytes(bytes.length, (err, buffer) => {
-    if (err) throw err;
-    buffer.copy(bytes);
-  });
-  // Actually, let's use the simpler approach with randomUUID
-  return crypto.randomUUID(); // Opaque, not v4 format ideally but good enough for MVP
+export function generateSessionId(): string {
+  return crypto.randomUUID(); // opaque UUID, no user information embedded
 }
 
 /**
@@ -59,7 +57,7 @@ export function createSession(): {
   absoluteExpiresInSeconds: number;
 } {
   const now = Date.now();
-  const sessionId = crypto.randomUUID();
+  const sessionId = generateSessionId();
   const lastActivityAt = now;
   const absoluteExpiresAt = now + SESSION_ABSOLUTE_TTL_MS;
 
@@ -67,6 +65,8 @@ export function createSession(): {
     createdAt: now,
     lastActivityAt,
     absoluteExpiresAt,
+    crisis: false,
+    messages: [],
   };
 
   sessions.set(sessionId, sessionData);
@@ -122,11 +122,16 @@ export function validateSession(
     };
   }
 
-  // Check idle TTL - if too idle, still valid but timer running out
-  const idleExceeded = timeSinceLastActivity > SESSION_IDLE_TTL_MS;
-
-  // Refresh idle TTL only after valid activity (update lastActivityAt)
-  // We don't auto-refetch here; the frontend should re-validate
+  // Idle TTL: a session that has been inactive past the idle window expires,
+  // even if the absolute limit has not been reached (Architecture.md §4).
+  if (timeSinceLastActivity > SESSION_IDLE_TTL_MS) {
+    sessions.delete(sessionId);
+    return {
+      valid: false,
+      shouldExpire: true,
+      timeRemaining: { idleSeconds: 0, absoluteSeconds: 0 },
+    };
+  }
 
   const idleSecondsRemaining = Math.max(0, (SESSION_IDLE_TTL_MS - timeSinceLastActivity) / 1000);
   const absoluteSecondsRemaining = Math.max(0, timeUntilAbsoluteExpiry / 1000);
@@ -156,6 +161,45 @@ export function refreshSession(sessionId: string): boolean {
   sessionData.lastActivityAt = Math.min(now, maxLastActivity);
 
   return true;
+}
+
+/**
+ * Appends a message to the ephemeral context.
+ * Context is capped and is deleted together with the session.
+ */
+export function appendMessage(
+  sessionId: string,
+  message: StoredMessage
+): void {
+  const sessionData = sessions.get(sessionId);
+  if (!sessionData) return;
+
+  sessionData.messages.push(message);
+  if (sessionData.messages.length > MAX_CONTEXT_MESSAGES) {
+    sessionData.messages.splice(
+      0,
+      sessionData.messages.length - MAX_CONTEXT_MESSAGES
+    );
+  }
+}
+
+/** Returns a copy of the ephemeral context for provider calls. */
+export function getMessages(sessionId: string): StoredMessage[] {
+  return sessions.get(sessionId)?.messages.slice() ?? [];
+}
+
+/**
+ * Marks a session as having entered crisis state. Once crisis is active the
+ * ordinary action plan stays suppressed for the rest of the session
+ * (Business Flow D, API.md invariants).
+ */
+export function markCrisis(sessionId: string): void {
+  const sessionData = sessions.get(sessionId);
+  if (sessionData) sessionData.crisis = true;
+}
+
+export function isCrisis(sessionId: string): boolean {
+  return sessions.get(sessionId)?.crisis === true;
 }
 
 /**

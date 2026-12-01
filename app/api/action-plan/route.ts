@@ -1,114 +1,95 @@
 import { NextResponse } from "next/server";
-import { validateSession, refreshSession } from "@/lib/session";
+import {
+  validateSession,
+  refreshSession,
+  getMessages,
+  isCrisis,
+} from "@/lib/session";
+import { getSessionId } from "@/lib/http";
+import { buildCrisisReply } from "@/lib/safety";
+import { buildActionPlan } from "@/lib/action-plan";
+import {
+  actionPlanSchema,
+} from "@/schemas/action-plan.schema";
 
-// Import schema validation - will create next
-// import { actionPlanSchema } from "@/schemas/action-plan.schema";
-
-// Standard responses per API.md
-const SUCCESS_RESPONSE = {
-  state: "READY" as const,
-  plan: {
-    summary: "",
-    possibleContributors: [] as string[],
-    strengthsAndSupports: [] as string[],
-    priorities: [] as Array<{
-      title: string;
-      why: string;
-      steps: string[];
-      category?: string;
-    }>,
-    reflectionPrompts: [] as string[],
-    professionalSupport: null as typeof null | {
-      suggestion: string;
-      reason: string;
-    },
-    disclaimer: "Ini adalah saran umum, bukan diagnosis atau pengganti bantuan profesional." as const;
-  }
-};
-
-// POST /api/action-plan - Generates Personalized Action Plan
+/**
+ * POST /api/action-plan
+ *
+ * Generates a Personalized Action Plan. Per API.md, Architecture.md,
+ * Business Flow and Agend.md:
+ * - Requires an active, non-expired session.
+ * - Crisis state suppresses the ordinary action plan.
+ * - Maximum three priorities.
+ * - The plan is returned to the browser only; it is never persisted on the server.
+ */
 export async function POST(request: Request) {
   try {
-    // Extract session from cookie
-    const cookie = request.headers.get("cookie") || "";
-    const sessionMatch = cookie.match(/temara_session=([^;]+)/);
-    const sessionId = sessionMatch ? sessionMatch[1] : undefined;
+    const sessionId = getSessionId(request);
 
-    // Validate session
     const validated = validateSession(sessionId);
-    if (!validated.valid) {
+    if (!validated.valid || !sessionId) {
       return NextResponse.json(
-        { type: "SESSION_EXPIRED", message: "Sesi expired atau tidak valid. Silakan mulai sesi baru." },
+        {
+          type: "SESSION_EXPIRED",
+          message: "Sesi expired atau tidak valid. Silakan mulai sesi baru.",
+        },
         { status: 410 }
       );
     }
 
-    // Refresh session TTL after valid activity
-    refreshSession(sessionId || "");
+    // Refresh idle TTL only after a valid request.
+    refreshSession(sessionId);
 
-    // Safety re-check (per Architecture.md and API.md):
-    // - Crisis state suppresses normal action plan
-    // - Non-crisis: request structured plan from AI
-    
-    // TODO: Check if user is in crisis state
-    // For now, we'll assume normal state and generate plan
-    // In production, this would check the session's crisis state from the consultation
-    
-    // Parse request body for generate flag
-    const body = await request.json();
-    const { generate } = body;
+    // Crisis overrides the ordinary plan for the rest of the session.
+    if (isCrisis(sessionId)) {
+      return NextResponse.json(buildCrisisReply());
+    }
 
-    if (generate === false || generate === undefined) {
+    let body: { generate?: boolean } = {};
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+
+    if (body.generate === false) {
+      return NextResponse.json({
+        state: "CANCELLED",
+        message: "Action plan tidak dibuat. Kamu bisa melanjutkan percakapan kapan saja.",
+      });
+    }
+
+    // The plan is derived from the ephemeral in-memory conversation and is
+    // never persisted. When a provider is wired in for structured plans
+    // (Milestone 0 decision), the adapter must return this same shape and the
+    // server must validate it before responding.
+    const candidatePlan = buildActionPlan(getMessages(sessionId));
+
+    // Runtime schema validation before returning (API.md, Security.md).
+    const parsed = actionPlanSchema.safeParse(candidatePlan);
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Tindakan dibatalkan. Action plan tidak dibuat." },
-        { status: 200 }
+        {
+          type: "AI_UNAVAILABLE",
+          message: "Action plan tidak dapat dibuat saat ini. Kamu tetap bisa mengakses edukasi.",
+        },
+        { status: 503 }
       );
     }
 
-    // Generate action plan structure (per API.md schema)
-    // Maximum three priorities (per Agend.md, Business Flow, Security, API.md)
-    // Per Design.md: "Judul 'Langkah kecil yang bisa dicoba', maximal tiga prioritas"
-    
-    // Simulated action plan - in production this would come from AI provider with safety validation
-    const actionPlan = {
-      summary: "Kamu sedang menghadapi tekanan dari beberapa tanggung jawab.",
-      possibleContributors: ["Beban tugas terasa menumpuk"],
-      strengthsAndSupports: [],
-      priorities: [
-        {
-          title: "Pilih satu langkah kecil",
-          why: "Memulai dari satu hal dapat membuat situasi terasa lebih terkelola.",
-          steps: ["Tuliskan satu tugas yang paling mendesak", "Pecah menjadi langkah 10 menit"],
-          category: "STRESS_MANAGEMENT"
-        }
-      ],
-      reflectionPrompts: ["Apa satu hal yang bisa aku kendalikan hari ini?"],
-      professionalSupport: null,
-      disclaimer: "Ini adalah saran umum, bukan diagnosis atau pengganti bantuan profesional."
-    };
+    // Enforce the maximum of three priorities even if the schema were relaxed.
+    const plan = { ...parsed.data, priorities: parsed.data.priorities.slice(0, 3) };
 
-    // Validate schema and safety before returning (per API.md)
-    // - Server validates schema and safety before returning
-    // - Maximum three priorities
-    // - Do not save plan in database
-
-    // Check priority count
-    const priorityCount = actionPlan.priorities.length;
-    if (priorityCount > 3) {
-      // Trim to max 3 (should not happen with simulated data, but safety check)
-      actionPlan.priorities = actionPlan.priorities.slice(0, 3);
-    }
-
-    // Return plan to browser
-    return NextResponse.json({
-      state: "READY",
-      plan: actionPlan
-    });
-  } catch (error) {
-    console.error("Error generating action plan:", error);
+    return NextResponse.json({ state: "READY", plan });
+  } catch {
+    // Never echo provider internals or user content.
+    console.error("Error generating action plan");
     return NextResponse.json(
-      { message: "Terjadi kesalahan saat membuat action plan" },
-      { status: 500 }
+      {
+        type: "AI_UNAVAILABLE",
+        message: "Maaf, action plan tidak dapat dibuat saat ini. Kamu tetap bisa mengakses edukasi.",
+      },
+      { status: 503 }
     );
   }
 }

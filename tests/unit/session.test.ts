@@ -1,0 +1,124 @@
+/**
+ * Unit tests for the ephemeral session lifecycle.
+ * Per CODEBASE.md: "Unit: TTL, schema, output guard, sanitasi".
+ * Per PRD.md FR-005: idle TTL 30 minutes, absolute TTL 2 hours.
+ */
+
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  createSession,
+  validateSession,
+  refreshSession,
+  deleteSession,
+  cleanupExpiredSessions,
+  generateSessionId,
+  markCrisis,
+  isCrisis,
+  appendMessage,
+  getMessages,
+} from "@/lib/session";
+
+const MINUTE = 60 * 1000;
+
+describe("ephemeral session lifecycle", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("creates a session with the documented TTLs", () => {
+    const session = createSession();
+
+    expect(session.expiresInSeconds).toBe(1800); // 30 minutes idle
+    expect(session.absoluteExpiresInSeconds).toBe(7200); // 2 hours absolute
+    expect(validateSession(session.sessionId).valid).toBe(true);
+  });
+
+  it("generates unique opaque session identifiers", () => {
+    const a = generateSessionId();
+    const b = generateSessionId();
+
+    expect(a).not.toBe(b);
+    expect(a).toMatch(/^[0-9a-f-]{36}$/i);
+    // The token must not embed user information.
+    expect(a).not.toContain("user");
+  });
+
+  it("rejects missing or unknown sessions", () => {
+    expect(validateSession().valid).toBe(false);
+    expect(validateSession("does-not-exist").valid).toBe(false);
+  });
+
+  it("expires after 30 minutes of inactivity", () => {
+    const { sessionId } = createSession();
+
+    vi.advanceTimersByTime(29 * MINUTE);
+    expect(validateSession(sessionId).valid).toBe(true);
+
+    vi.advanceTimersByTime(2 * MINUTE); // 31 minutes total
+    expect(validateSession(sessionId).valid).toBe(false);
+  });
+
+  it("refreshes the idle window on valid activity", () => {
+    const { sessionId } = createSession();
+
+    vi.advanceTimersByTime(20 * MINUTE);
+    expect(refreshSession(sessionId)).toBe(true);
+
+    vi.advanceTimersByTime(20 * MINUTE); // 40 min since creation, 20 min idle
+    expect(validateSession(sessionId).valid).toBe(true);
+  });
+
+  it("never allows activity past the absolute expiry", () => {
+    const { sessionId } = createSession();
+
+    // Keep the session active every 20 minutes for over two hours.
+    for (let i = 0; i < 6; i++) {
+      vi.advanceTimersByTime(20 * MINUTE);
+      refreshSession(sessionId);
+    }
+
+    // 120 minutes have passed since creation.
+    expect(validateSession(sessionId).valid).toBe(false);
+  });
+
+  it("deletes the session context immediately on end", () => {
+    const { sessionId } = createSession();
+    appendMessage(sessionId, { role: "user", content: "halo" });
+
+    deleteSession(sessionId);
+
+    expect(validateSession(sessionId).valid).toBe(false);
+    expect(getMessages(sessionId)).toEqual([]);
+  });
+
+  it("keeps crisis state sticky for the session", () => {
+    const { sessionId } = createSession();
+
+    expect(isCrisis(sessionId)).toBe(false);
+    markCrisis(sessionId);
+    expect(isCrisis(sessionId)).toBe(true);
+  });
+
+  it("bounds the ephemeral context size", () => {
+    const { sessionId } = createSession();
+
+    for (let i = 0; i < 50; i++) {
+      appendMessage(sessionId, { role: "user", content: `ping ${i}` });
+    }
+
+    expect(getMessages(sessionId).length).toBeLessThanOrEqual(20);
+  });
+
+  it("cleans up sessions that passed the absolute expiry", () => {
+    const { sessionId } = createSession();
+
+    vi.advanceTimersByTime(121 * MINUTE);
+    expect(cleanupExpiredSessions()).toBeGreaterThanOrEqual(1);
+    expect(validateSession(sessionId).valid).toBe(false);
+  });
+});

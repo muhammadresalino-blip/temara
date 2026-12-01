@@ -1,0 +1,264 @@
+/**
+ * Integration tests for the public API contract (API.md).
+ *
+ * These call the route handlers directly with Web `Request` objects, so they
+ * exercise session cookies, rate limiting, crisis suppression, and the action
+ * plan schema without needing a running server.
+ */
+
+import { describe, it, expect } from "vitest";
+import {
+  POST as createSessionRoute,
+  DELETE as endSessionRoute,
+} from "@/app/api/sessions/route";
+import { POST as chatRoute } from "@/app/api/chat/route";
+import { POST as actionPlanRoute } from "@/app/api/action-plan/route";
+
+let ipCounter = 0;
+function nextIp(): string {
+  ipCounter += 1;
+  return `10.10.0.${ipCounter}`;
+}
+
+async function createTestSession(): Promise<{ sessionId: string; ip: string }> {
+  const ip = nextIp();
+  const response = await createSessionRoute(
+    new Request("http://localhost/api/sessions", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": ip,
+      },
+      body: JSON.stringify({ privacyNoticeAccepted: true }),
+    })
+  );
+
+  expect(response.status).toBe(200);
+  const data = await response.json();
+  return { sessionId: data.sessionId as string, ip };
+}
+
+function buildRequest(
+  path: string,
+  body: unknown,
+  options: { sessionId?: string; ip?: string } = {}
+): Request {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    "x-forwarded-for": options.ip ?? nextIp(),
+  };
+  if (options.sessionId) {
+    headers.cookie = `temara_session=${options.sessionId}`;
+  }
+
+  return new Request(`http://localhost${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
+describe("POST /api/sessions", () => {
+  it("requires explicit privacy-notice consent", async () => {
+    const response = await createSessionRoute(
+      new Request("http://localhost/api/sessions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": nextIp(),
+        },
+        body: JSON.stringify({}),
+      })
+    );
+
+    expect(response.status).toBe(403);
+    const data = await response.json();
+    expect(data.type).toBe("CONSENT_REQUIRED");
+  });
+
+  it("creates a session and sets a hardened HttpOnly cookie", async () => {
+    const response = await createSessionRoute(
+      new Request("http://localhost/api/sessions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": nextIp(),
+        },
+        body: JSON.stringify({ privacyNoticeAccepted: true }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(typeof data.sessionId).toBe("string");
+    expect(data.expiresInSeconds).toBe(1800);
+    expect(data.absoluteExpiresInSeconds).toBe(7200);
+
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain("temara_session=");
+    expect(cookie.toLowerCase()).toContain("httponly");
+    expect(cookie.toLowerCase()).toContain("samesite=strict");
+  });
+});
+
+describe("POST /api/chat", () => {
+  it("rejects requests without an active session", async () => {
+    const response = await chatRoute(
+      buildRequest("/api/chat", { message: "halo" })
+    );
+
+    expect(response.status).toBe(410);
+    const data = await response.json();
+    expect(data.type).toBe("SESSION_EXPIRED");
+  });
+
+  it("rejects empty or oversized messages", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const empty = await chatRoute(
+      buildRequest("/api/chat", { message: "" }, { sessionId, ip })
+    );
+    expect(empty.status).toBe(400);
+
+    const oversized = await chatRoute(
+      buildRequest(
+        "/api/chat",
+        { message: "a".repeat(4001) },
+        { sessionId, ip: nextIp() }
+      )
+    );
+    expect(oversized.status).toBe(400);
+  });
+
+  it("returns a crisis response that suppresses the action plan", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const response = await chatRoute(
+      buildRequest(
+        "/api/chat",
+        { message: "aku mau bunuh diri" },
+        { sessionId, ip }
+      )
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.state).toBe("CRISIS");
+    expect(data.showActionPlan).toBe(false);
+    expect(Array.isArray(data.resources)).toBe(true);
+    expect(data.reply).not.toContain("bunuh diri");
+
+    // Once a session is in crisis, plan generation must stay suppressed.
+    const planResponse = await actionPlanRoute(
+      buildRequest("/api/action-plan", { generate: true }, { sessionId, ip })
+    );
+    const planData = await planResponse.json();
+    expect(planData.state).toBe("CRISIS");
+    expect(planData.showActionPlan).toBe(false);
+  });
+
+  it("returns a normal reply for ordinary distress", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const response = await chatRoute(
+      buildRequest(
+        "/api/chat",
+        { message: "aku merasa kewalahan dengan pekerjaan" },
+        { sessionId, ip }
+      )
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.state).toBe("ACTIVE");
+    expect(typeof data.reply).toBe("string");
+    // The output guard must not replace an ordinary supportive reply.
+    expect(data.reply).toContain("Terima kasih sudah berbagi");
+    expect(data.reply).not.toContain("tidak dapat memberikan informasi");
+  });
+
+  it("applies the per-session rate limit", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    let lastStatus = 0;
+    for (let i = 0; i < 10; i++) {
+      const response = await chatRoute(
+        buildRequest(
+          "/api/chat",
+          { message: "aku mau bunuh diri" },
+          { sessionId, ip }
+        )
+      );
+      lastStatus = response.status;
+    }
+
+    expect(lastStatus).toBe(429);
+  });
+});
+
+describe("POST /api/action-plan", () => {
+  it("requires an active session", async () => {
+    const response = await actionPlanRoute(
+      buildRequest("/api/action-plan", { generate: true })
+    );
+
+    expect(response.status).toBe(410);
+  });
+
+  it("returns a schema-valid plan with at most three priorities", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const response = await actionPlanRoute(
+      buildRequest("/api/action-plan", { generate: true }, { sessionId, ip })
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.state).toBe("READY");
+    expect(Array.isArray(data.plan.priorities)).toBe(true);
+    expect(data.plan.priorities.length).toBeLessThanOrEqual(3);
+    expect(data.plan.disclaimer).toContain("bukan diagnosis");
+  });
+
+  it("cancels plan generation when asked", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const response = await actionPlanRoute(
+      buildRequest("/api/action-plan", { generate: false }, { sessionId, ip })
+    );
+
+    const data = await response.json();
+    expect(data.state).toBe("CANCELLED");
+  });
+});
+
+describe("DELETE /api/sessions", () => {
+  it("ends the session and clears the cookie", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const response = await endSessionRoute(
+      new Request("http://localhost/api/sessions", {
+        method: "DELETE",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": ip,
+          cookie: `temara_session=${sessionId}`,
+        },
+        body: JSON.stringify({}),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.state).toBe("ENDED");
+
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain("temara_session=");
+    expect(cookie.toLowerCase()).toContain("max-age=0");
+
+    const after = await chatRoute(
+      buildRequest("/api/chat", { message: "halo" }, { sessionId, ip: nextIp() })
+    );
+    expect(after.status).toBe(410);
+  });
+});

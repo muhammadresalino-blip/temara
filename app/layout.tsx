@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Temara — Kamu Bisa Mulai dengan Bercerita",
-  description: "Platform anonim edukasi kesehatan mental dan konsultasi AI",
+  description:
+    "Temara adalah ruang anonim dan gratis untuk edukasi kesehatan mental serta dukungan awal dengan AI. Bukan diagnosis, bukan layanan darurat.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,9 +24,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col text-primary">
-        <skipLink href="#main-content" />
-        <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <a href="#main-content" className="skip-link">
+          Lewati ke konten utama
+        </a>
+        {children}
       </body>
     </html>
   );

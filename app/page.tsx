@@ -1,44 +1,66 @@
-import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-background font-sans">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16">
-        <Image
-          className="dark:invert h-10 w-[120px]"
-          src="/next.svg"
-          alt="Temara logo"
-          width={120}
-          height={16}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center">
-          <h1 className="max-w-xs text-4xl font-semibold leading-tight text-primary">
-            Temara
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-muted-text">
-            Kamu bisa mulai dengan bercerita. Platform anonim untuk edukasi kesehatan
-            mental dan konsultasi dukungan awal dengan AI.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <a
+    <div className="flex flex-1 justify-center bg-background px-4 py-12">
+      <main id="main-content" className="w-full max-w-2xl">
+        <p className="text-sm font-medium text-primary">Temara</p>
+        <h1 className="mt-2 text-4xl font-semibold leading-tight text-text">
+          Kamu bisa mulai dengan bercerita.
+        </h1>
+        <p className="mt-4 max-w-xl leading-7 text-muted-text">
+          Ruang anonim dan gratis untuk edukasi kesehatan mental serta dukungan
+          awal dengan AI. Tanpa akun, tanpa pembayaran, tanpa riwayat permanen.
+        </p>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link
             href="/consultation"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-white transition-colors hover:bg-primary-hover"
+            className="flex-1 rounded-lg bg-primary px-5 py-3 text-center font-medium text-white hover:bg-primary-hover"
           >
-            <span>Awal Konsultasi</span>
-          </a>
-          <a
+            Awal konsultasi
+          </Link>
+          <Link
             href="/education"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border px-5 text-text transition-colors hover:bg-accent-soft"
+            className="flex-1 rounded-lg border border-border bg-surface px-5 py-3 text-center text-text hover:bg-accent-soft"
           >
-            <span>Baca Edukasi</span>
-          </a>
+            Baca edukasi
+          </Link>
         </div>
-        <div className="flex flex-col gap-2 text-xs muted-text">
-          <span>Platform gratis · Tanpa login · Permanen anonym</span>
-          <span>AI bukan pengganti profesional kesehatan</span>
-        </div>
+
+        <section className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-border bg-surface p-5">
+            <h2 className="font-semibold text-primary">Anonim</h2>
+            <p className="mt-1 text-sm text-muted-text">
+              Tidak perlu nama, email, atau akun.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-surface p-5">
+            <h2 className="font-semibold text-primary">Sementara</h2>
+            <p className="mt-1 text-sm text-muted-text">
+              Sesi berakhir setelah 30 menit tidak aktif atau 2 jam.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-surface p-5">
+            <h2 className="font-semibold text-primary">Bukan diagnosis</h2>
+            <p className="mt-1 text-sm text-muted-text">
+              Dukungan awal, bukan pengganti profesional.
+            </p>
+          </div>
+        </section>
+
+        <p className="mt-8 text-xs text-muted-text">
+          Dengan memulai konsultasi, kamu akan melihat penjelasan privasi lebih
+          dulu. AI tidak memantau kondisimu dan tidak dapat menghubungi layanan
+          darurat. Jika kamu dalam bahaya langsung, hubungi 119 atau orang yang
+          kamu percaya.
+        </p>
+
+        <p className="mt-3 text-xs text-muted-text">
+          <Link href="/privacy" className="font-medium text-primary underline">
+            Privasi &amp; Keselamatan
+          </Link>
+        </p>
       </main>
     </div>
   );
