@@ -12,6 +12,7 @@ export type EducationCategory = {
   slug: string;
   title: string;
   summary: string;
+  keywords: string[];
 };
 
 export const EDUCATION_CATEGORIES: EducationCategory[] = [
@@ -20,36 +21,42 @@ export const EDUCATION_CATEGORIES: EducationCategory[] = [
     title: "Stres",
     summary:
       "Mengenali tanda stres, pemicunya, dan cara mengelolanya dengan langkah kecil.",
+    keywords: ["stress", "tekanan", "burnout", "kewalahan", "deadline", "kerja", "tugas"],
   },
   {
     slug: "emosi",
     title: "Emosi",
     summary:
       "Menamai emosi yang sulit, memahami pemicunya, dan mengekspresikannya dengan sehat.",
+    keywords: ["perasaan", "sedih", "marah", "takut", "cemas", "kesal", "menangis"],
   },
   {
     slug: "tidur",
     title: "Tidur",
     summary:
       "Membangun pola tidur yang lebih teratur dan kebiasaan malam yang mendukung.",
+    keywords: ["insomnia", "susah tidur", "ngantuk", "begadang", "istirahat", "malam"],
   },
   {
     slug: "relasi",
     title: "Relasi",
     summary:
       "Menjaga batasan, komunikasi, dan hubungan yang sehat dengan orang lain.",
+    keywords: ["hubungan", "pasangan", "teman", "keluarga", "batasan", "komunikasi", "toxic"],
   },
   {
     slug: "kebiasaan-sehat",
     title: "Kebiasaan Sehat",
     summary:
       "Rutinitas harian kecil yang mendukung kesehatan mental dan fisik.",
+    keywords: ["rutinitas", "olahraga", "makan", "self-care", "perawatan diri", "kebiasaan"],
   },
   {
     slug: "mencari-bantuan",
     title: "Mencari Bantuan",
     summary:
       "Kapan dan bagaimana mencari dukungan profesional atau orang yang dipercaya.",
+    keywords: ["psikolog", "psikiater", "konselor", "terapi", "bantuan", "profesional"],
   },
 ];
 
