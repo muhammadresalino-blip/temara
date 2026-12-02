@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const navLinkClass =
-  "hidden min-h-11 items-center rounded-full px-3.5 text-sm font-medium text-muted-text transition-colors hover:bg-accent-soft hover:text-text md:inline-flex";
+  "hidden min-h-11 items-center rounded-full px-3.5 text-sm font-medium text-muted-text transition-colors hover:bg-accent-soft hover:text-text min-[760px]:inline-flex";
 
 export default function Header() {
   return (

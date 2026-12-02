@@ -45,7 +45,7 @@ export default function PrivacyFacts() {
           Kami menjelaskan di awal, bukan menyembunyikannya di halaman lain.
         </p>
 
-        <dl className="mt-8 grid gap-0 md:grid-cols-2 md:gap-x-14">
+        <dl className="mt-8 grid gap-0 min-[800px]:grid-cols-2 min-[800px]:gap-x-14">
           {facts.map((fact) => (
             <div key={fact.term} className="border-t border-border py-5">
               <dt className="mb-1 font-display text-xl font-bold text-text">

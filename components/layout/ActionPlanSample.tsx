@@ -16,7 +16,7 @@ const items = [
 export default function ActionPlanSample() {
   return (
     <section aria-labelledby="rencana-heading" className="pb-16 pt-0">
-      <div className="mx-auto grid w-full max-w-[1080px] gap-9 px-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
+      <div className="mx-auto grid w-full max-w-[1080px] gap-9 px-5 min-[900px]:grid-cols-[0.9fr_1.1fr] min-[900px]:items-center min-[900px]:gap-16">
         <div>
           <h2
             id="rencana-heading"

@@ -8,8 +8,11 @@ const secondaryCta =
 
 export default function Hero() {
   return (
-    <section aria-labelledby="hero-heading" className="py-11 sm:py-14 lg:py-20">
-      <div className="mx-auto grid w-full max-w-[1080px] gap-10 px-5 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16">
+    <section
+      aria-labelledby="hero-heading"
+      className="py-11 sm:py-14 min-[900px]:pb-20 min-[900px]:pt-[72px]"
+    >
+      <div className="mx-auto grid w-full max-w-[1080px] gap-10 px-5 min-[900px]:grid-cols-[1.1fr_0.9fr] min-[900px]:items-center min-[900px]:gap-16">
         <div>
           <h1
             id="hero-heading"

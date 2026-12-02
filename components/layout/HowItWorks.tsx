@@ -24,11 +24,11 @@ export default function HowItWorks() {
           Tiga langkah, dengan kecepatanmu sendiri
         </h2>
 
-        <ol className="mt-9 grid gap-0 md:grid-cols-3 md:gap-8">
+        <ol className="mt-9 grid gap-0 min-[800px]:grid-cols-3 min-[800px]:gap-8">
           {steps.map((step, index) => (
             <li
               key={step.title}
-              className="grid grid-cols-[44px_1fr] gap-4 border-t border-border py-[22px] md:block md:border-t-0 md:py-0"
+              className="grid grid-cols-[44px_1fr] gap-4 border-t border-border py-[22px] min-[800px]:block min-[800px]:border-t-0 min-[800px]:py-0"
             >
               <span
                 aria-hidden="true"
@@ -37,7 +37,7 @@ export default function HowItWorks() {
                 {index + 1}
               </span>
               <div>
-                <h3 className="font-display text-[1.3125rem] font-bold text-text md:mt-4">
+                <h3 className="font-display text-[1.3125rem] font-bold text-text min-[800px]:mt-4">
                   {step.title}
                 </h3>
                 <p className="mt-1.5 max-w-[52ch] text-muted-text">{step.text}</p>
