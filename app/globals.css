@@ -1,46 +1,95 @@
 @import "tailwindcss";
 
 /*
- * Design tokens for Temara.
- * Calm, minimal, trustworthy palette per Design.md. All foreground/background
- * pairs are chosen to meet WCAG AA contrast for body text.
+ * Temara design tokens.
+ *
+ * Source: docs/reference/temara.html (Design.md is not present in this repo).
+ * Light values are the reference palette. The dark palette follows
+ * prefers-color-scheme, matching the reference mock.
+ *
+ * --muted is slightly darker than the reference (#617372 -> #5b6d6b) so muted
+ * text still meets WCAG AA on the soft accent surface used by PrivacyFacts.
  */
-@theme {
-  --color-background: #f7fafc;
-  --color-surface: #ffffff;
-  --color-primary: #256b68;
-  --color-primary-hover: #1f5755;
-  --color-text: #172b2a;
-  --color-muted-text: #526664;
-  --color-border: #dce7e5;
-  --color-accent-soft: #e6f3f0;
-  --color-warning: #7a4d0f;
-  --color-danger: #a83232;
+:root {
+  color-scheme: light dark;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #f7fafc;
+  --surface: #ffffff;
+  --primary: #256b68;
+  --primary-h: #1f5755;
+  --on-primary: #ffffff;
+  --text: #172b2a;
+  --muted: #5b6d6b;
+  --border: #dce7e5;
+  --soft: #e6f3f0;
+  --warn: #8a5a16;
+  --danger: #a83232;
 }
 
-:root {
-  --background: var(--color-background);
-  --foreground: var(--color-text);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1a19;
+    --surface: #152524;
+    --primary: #7ccbc5;
+    --primary-h: #9adad4;
+    --on-primary: #0b1f1e;
+    --text: #e6f0ee;
+    --muted: #9db3b0;
+    --border: #274240;
+    --soft: #1a302e;
+    --warn: #e3b56b;
+    --danger: #f08a8a;
+  }
+}
+
+/*
+ * Map the raw variables into Tailwind's theme. `inline` keeps utilities
+ * pointing at the live var() value, so the dark-mode override above applies
+ * without duplicating every utility.
+ */
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-h);
+  --color-on-primary: var(--on-primary);
+  --color-text: var(--text);
+  --color-muted-text: var(--muted);
+  --color-border: var(--border);
+  --color-accent-soft: var(--soft);
+  --color-warning: var(--warn);
+  --color-danger: var(--danger);
+
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-bricolage);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-background);
-  color: var(--color-text);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-figtree), system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Small helper used on the home page. */
+/* Small helper kept for the older pages. */
 .muted-text {
-  color: var(--color-muted-text);
+  color: var(--muted);
 }
 
 /* Clear, visible keyboard focus everywhere (WCAG 2.4.7). */
 :focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 2px;
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 /* Skip link, visible only when focused (WCAG 2.4.1). */
@@ -50,17 +99,58 @@ body {
   top: 0;
   z-index: 50;
   padding: 0.75rem 1rem;
-  background: var(--color-primary);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--on-primary);
   border-radius: 0 0 0.5rem 0;
+  font-weight: 600;
 }
 
 .skip-link:focus {
   left: 0;
 }
 
-/* Respect the user's motion preference (WCAG 2.3.3). */
+/*
+ * Landing-page entrance animation: CSS only, and only when the visitor has not
+ * asked for reduced motion (WCAG 2.3.3).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes temara-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .rise {
+    animation: temara-rise 0.6s ease both;
+  }
+
+  .rise-1 {
+    animation-delay: 0.3s;
+  }
+  .rise-2 {
+    animation-delay: 1.3s;
+  }
+  .rise-3 {
+    animation-delay: 2.4s;
+  }
+  .rise-4 {
+    animation-delay: 3.4s;
+  }
+  .rise-5 {
+    animation-delay: 4.2s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {

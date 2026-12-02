@@ -1,0 +1,255 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Temara: Kamu Bisa Mulai dengan Bercerita</title>
+<meta name="description" content="Edukasi kesehatan mental dan percakapan dukungan awal dengan AI secara anonim. Gratis, tanpa akun.">
+<!-- Fonts are self-hosted via next/font in the app; this static mock loads no third-party resources. -->
+<style>
+:root{
+  --bg:#F7FAFC;--surface:#FFFFFF;--primary:#256B68;--primary-h:#1F5755;--on-primary:#FFFFFF;
+  --text:#172B2A;--muted:#617372;--border:#DCE7E5;--soft:#E6F3F0;--warn:#8A5A16;--danger:#A83232;
+  --display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E1A19;--surface:#152524;--primary:#7CCBC5;--primary-h:#9ADAD4;--on-primary:#0B1F1E;
+  --text:#E6F0EE;--muted:#9DB3B0;--border:#274240;--soft:#1A302E;--warn:#E3B56B;--danger:#F08A8A;}}
+:root[data-theme="dark"]{
+  --bg:#0E1A19;--surface:#152524;--primary:#7CCBC5;--primary-h:#9ADAD4;--on-primary:#0B1F1E;
+  --text:#E6F0EE;--muted:#9DB3B0;--border:#274240;--soft:#1A302E;--warn:#E3B56B;--danger:#F08A8A;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.65 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);line-height:1.12;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px;border-radius:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font:600 1rem var(--body);text-decoration:none;border:1.5px solid var(--primary);transition:background .2s,color .2s}
+.btn-p{background:var(--primary);color:var(--on-primary)}
+.btn-p:hover{background:var(--primary-h);border-color:var(--primary-h)}
+.btn-s{background:transparent;color:var(--primary)}
+.btn-s:hover{background:var(--soft)}
+
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px}
+.logo{font:700 1.5rem var(--display);text-decoration:none;color:var(--primary);letter-spacing:-.03em}
+nav{display:flex;gap:4px}
+nav a{display:none;padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:500;border-radius:999px}
+nav a:hover{color:var(--text);background:var(--soft)}
+nav .btn{display:inline-flex;min-height:44px;padding:0 20px;color:var(--on-primary)}
+@media(min-width:760px){nav a{display:inline-block}}
+
+.hero{padding:44px 0 56px}
+.hero .wrap{display:grid;gap:40px}
+.hero h1{font-size:clamp(2.5rem,8vw,4.5rem);font-weight:700;max-width:12ch}
+.hero .lead{margin-top:20px;max-width:46ch;font-size:1.1875rem;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero small{display:block;margin-top:16px;color:var(--muted);font-size:.9375rem}
+@media(min-width:900px){.hero{padding:72px 0 80px}.hero .wrap{grid-template-columns:1.1fr .9fr;align-items:center;gap:64px}}
+
+.chat{background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:18px;max-width:460px;width:100%;justify-self:center}
+.chat-top{display:flex;align-items:center;gap:10px;padding:2px 6px 14px;border-bottom:1px solid var(--border);font-size:.9375rem;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--primary);flex:none}
+.msgs{display:flex;flex-direction:column;gap:12px;padding:18px 0 6px}
+.b{max-width:85%;padding:12px 16px;border-radius:20px;font-size:1rem;line-height:1.5}
+.b.me{align-self:flex-end;background:var(--primary);color:var(--on-primary);border-bottom-right-radius:6px}
+.b.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px}
+.field{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--border);border-radius:999px;padding:6px 6px 6px 18px;color:var(--muted);font-size:.9375rem}
+.field span{display:inline-flex;width:40px;height:40px;border-radius:50%;background:var(--primary);color:var(--on-primary);align-items:center;justify-content:center;flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .b,.field{animation:in .6s ease both}
+  .b:nth-child(1){animation-delay:.3s}.b:nth-child(2){animation-delay:1.3s}
+  .b:nth-child(3){animation-delay:2.4s}.b:nth-child(4){animation-delay:3.4s}
+  .field{animation-delay:4.2s}
+  @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+
+section{padding:64px 0}
+.notice{background:var(--soft);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:28px 0}
+.notice .wrap{display:grid;gap:8px}
+.notice strong{font:700 1.125rem var(--display)}
+.notice p{color:var(--muted);max-width:70ch}
+h2{font-size:clamp(1.75rem,5vw,2.5rem);max-width:20ch}
+.sub{margin-top:14px;color:var(--muted);max-width:56ch}
+
+.steps{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:16px;padding:22px 0;border-top:1px solid var(--border)}
+.steps li::before{content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font:700 1.125rem var(--display)}
+.steps h3{font-size:1.3125rem;margin-bottom:6px}
+.steps p{color:var(--muted);max-width:52ch}
+@media(min-width:800px){.steps{grid-template-columns:repeat(3,1fr);gap:32px}.steps li{grid-template-columns:1fr;border-top:0;padding:0}}
+
+.plan-grid{display:grid;gap:36px}
+.plan{background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:26px}
+.plan h3{font-size:1.5rem}
+.plan .tag{display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:999px;background:var(--soft);color:var(--primary);font-size:.875rem;font-weight:600}
+.plan .sum{margin-top:10px;color:var(--muted)}
+.item{padding:18px 0;border-top:1px solid var(--border)}
+.item:first-of-type{margin-top:18px}
+.item b{display:block;font-weight:600}
+.item span{display:block;color:var(--muted);font-size:.9375rem;margin-top:2px}
+.plan .fine{margin-top:6px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:.9375rem}
+@media(min-width:900px){.plan-grid{grid-template-columns:.9fr 1.1fr;align-items:center;gap:64px}}
+
+.facts{margin:32px 0 0;display:grid;gap:0}
+.facts div{padding:20px 0;border-top:1px solid var(--border)}
+.facts dt{font:700 1.25rem var(--display);margin-bottom:4px}
+.facts dd{margin:0;color:var(--muted);max-width:60ch}
+@media(min-width:800px){.facts{grid-template-columns:1fr 1fr;column-gap:56px}}
+
+.topics{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.topics li{padding:10px 18px;min-height:44px;display:inline-flex;align-items:center;border:1.5px solid var(--border);background:var(--surface);border-radius:999px;font-weight:500}
+
+.safe .box{border:1.5px solid var(--border);border-left:6px solid var(--danger);background:var(--surface);border-radius:20px;padding:24px}
+.safe h2{font-size:1.5rem;max-width:none}
+.safe p{margin-top:10px;color:var(--muted);max-width:66ch}
+.safe p b{color:var(--text)}
+
+.final{text-align:left;background:var(--primary);color:var(--on-primary);border-radius:32px;padding:44px 28px}
+.final h2{max-width:16ch}
+.final p{margin-top:14px;max-width:46ch;opacity:.92}
+.final .btn{margin-top:26px;background:var(--on-primary);color:var(--primary);border-color:var(--on-primary)}
+.final .btn:hover{opacity:.9}
+.final :focus-visible{outline-color:var(--on-primary)}
+footer{padding:36px 0 48px;color:var(--muted);font-size:.9375rem}
+footer .wrap{display:grid;gap:10px}
+footer p{max-width:70ch}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Temara, ke atas halaman">Temara</a>
+    <nav aria-label="Navigasi utama">
+      <a href="#cara">Cara kerja</a>
+      <a href="#privasi">Privasi</a>
+      <a href="#edukasi">Edukasi</a>
+      <a class="btn btn-p" href="#privasi">Mulai konsultasi</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Kamu Bisa Mulai dengan Bercerita.</h1>
+        <p class="lead">Temara adalah ruang untuk memahami apa yang sedang kamu rasakan dan menemukan langkah kecil berikutnya. Gratis, tanpa akun, tanpa perlu menyebut namamu.</p>
+        <div class="cta">
+          <a class="btn btn-p" href="#privasi">Mulai konsultasi</a>
+          <a class="btn btn-s" href="#edukasi">Baca edukasi</a>
+        </div>
+        <small>Percakapan dengan AI. Bukan diagnosis dan bukan pengganti psikolog atau dokter.</small>
+      </div>
+
+      <div class="chat" role="img" aria-label="Contoh percakapan: pengguna bercerita sulit tidur karena memikirkan pekerjaan, lalu Temara menanggapi dengan empati dan menawarkan langkah kecil.">
+        <div class="chat-top"><span class="dot"></span>Percakapan sementara, dihapus saat sesi selesai</div>
+        <div class="msgs" aria-hidden="true">
+          <div class="b me">Akhir-akhir ini aku susah tidur dan kepikiran kerjaan terus.</div>
+          <div class="b ai">Terdengar melelahkan. Kapan biasanya pikiran itu paling ramai?</div>
+          <div class="b me">Pas mau tidur, malam hari.</div>
+          <div class="b ai">Terima kasih sudah cerita. Kita cari langkah kecil yang terasa masuk akal untukmu, tanpa terburu-buru.</div>
+        </div>
+        <div class="field" aria-hidden="true">Tulis apa saja yang ingin kamu ceritakan <span>&#10148;</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice">
+    <div class="wrap">
+      <strong>Temara adalah AI, bukan tenaga kesehatan profesional.</strong>
+      <p>Temara tidak mendiagnosis, tidak meresepkan obat, dan tidak menggantikan layanan darurat. Untuk orang dewasa. Jika kamu butuh bantuan langsung, lihat bagian keselamatan di bawah.</p>
+    </div>
+  </div>
+
+  <section id="cara">
+    <div class="wrap">
+      <h2>Tiga langkah, dengan kecepatanmu sendiri</h2>
+      <ol class="steps">
+        <li><div><h3>Ceritakan</h3><p>Mulai dari mana saja. Temara mendengarkan dan hanya bertanya seperlunya.</p></div></li>
+        <li><div><h3>Pahami</h3><p>Kamu mendapat ringkasan situasi dalam bahasa netral, termasuk kekuatan yang sudah kamu miliki.</p></div></li>
+        <li><div><h3>Coba langkah kecil</h3><p>Maksimal tiga saran yang realistis. Kamu yang memutuskan mana yang dipakai.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap plan-grid">
+      <div>
+        <h2>Hasilnya bukan tugas, hanya pilihan</h2>
+        <p class="sub">Setelah bercerita, Temara menyusun rencana yang bisa kamu ubah, lewati, salin, atau unduh. Tidak ada yang disimpan di server setelah sesi selesai.</p>
+      </div>
+      <article class="plan" aria-label="Contoh rencana tindakan">
+        <span class="tag">Contoh</span>
+        <h3>Langkah kecil yang bisa dicoba</h3>
+        <p class="sum">Pikiranmu tampak paling ramai menjelang tidur, dan pekerjaan mungkin ikut berkontribusi.</p>
+        <div class="item"><b>Tulis isi kepala selama 5 menit sebelum tidur</b><span>Pikiran yang dituangkan ke kertas sering terasa lebih ringan.</span></div>
+        <div class="item"><b>Jeda layar 30 menit sebelum tidur</b><span>Memberi waktu bagi tubuh untuk melambat.</span></div>
+        <div class="item"><b>Ceritakan beban kerja ke satu orang tepercaya</b><span>Sebutkan bantuan yang kamu butuhkan secara spesifik.</span></div>
+        <p class="fine">Ini saran umum, bukan diagnosis atau pengganti bantuan profesional.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="privasi" style="background:var(--soft);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+    <div class="wrap">
+      <h2>Sebelum mulai, ini yang perlu kamu tahu</h2>
+      <p class="sub">Kami menjelaskan di awal, bukan menyembunyikannya di halaman lain.</p>
+      <dl class="facts">
+        <div><dt>Tanpa akun</dt><dd>Tidak ada login, profil, atau pembayaran.</dd></div>
+        <div><dt>Sesi sementara</dt><dd>Berakhir setelah 30 menit tanpa aktivitas, atau paling lama 2 jam. Kamu bisa mengakhiri sesi kapan saja.</dd></div>
+        <div><dt>Tanpa riwayat permanen</dt><dd>Transkrip percakapan dan rencana tindakan tidak disimpan di database setelah sesi selesai.</dd></div>
+        <div><dt>Diproses penyedia AI</dt><dd>Teks yang kamu tulis diproses oleh pihak ketiga, jadi kami tidak bisa menjanjikan kerahasiaan penuh.</dd></div>
+        <div><dt>Jangan tulis identitasmu</dt><dd>Temara tidak akan menanyakan nama, alamat, nomor telepon, atau tempat kerjamu. Sebaiknya jangan kamu sebutkan juga.</dd></div>
+      </dl>
+      <div class="cta">
+        <a class="btn btn-p" href="#mulai">Saya mengerti, lanjutkan</a>
+        <a class="btn btn-s" href="#top">Kembali</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="edukasi">
+    <div class="wrap">
+      <h2>Ingin membaca dulu? Silakan</h2>
+      <p class="sub">Artikel edukasi tersedia tanpa login. Setiap artikel ditandai sebagai edukatif, mencantumkan sumber tepercaya, dan memuat tanggal peninjauan.</p>
+      <ul class="topics">
+        <li>Stres</li><li>Emosi</li><li>Tidur</li><li>Relasi</li><li>Kebiasaan sehat</li><li>Mencari bantuan</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="safe" id="keselamatan" style="padding-top:0">
+    <div class="wrap">
+      <div class="box" role="note">
+        <h2>Jika kamu atau orang lain dalam bahaya sekarang</h2>
+        <p>Hubungi layanan darurat setempat atau orang tepercaya di dekatmu, dan jauhi hal yang bisa melukai bila kamu bisa melakukannya dengan aman.</p>
+        <p><b>Temara tidak dapat memantau atau menghubungi bantuan atas namamu.</b> Jika percakapan menunjukkan tanda bahaya, Temara akan berhenti menyusun rencana biasa dan mengutamakan keselamatanmu.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="mulai" style="padding-top:0">
+    <div class="wrap">
+      <div class="final">
+        <h2>Tidak perlu rapi. Mulai saja.</h2>
+        <p>Satu kalimat sudah cukup untuk membuka percakapan.</p>
+        <a class="btn" href="#privasi">Mulai konsultasi</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong style="color:var(--text);font-family:var(--display);font-size:1.25rem">Temara</strong>
+    <p>Platform edukasi kesehatan mental dan percakapan dukungan awal. Bukan layanan diagnosis, psikoterapi, atau layanan darurat.</p>
+  </div>
+</footer>
+</body>
+</html>
