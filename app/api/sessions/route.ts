@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import {
-  createSession,
-  validateSession,
-  refreshSession,
-  deleteSession,
   cleanupExpiredSessions,
+  createSession,
+  deleteSession,
+  validateSession,
 } from "@/lib/session";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 import {
@@ -13,17 +12,17 @@ import {
   jsonError,
   readJsonBody,
 } from "@/lib/http";
-import { getConfig } from "@/infrastructure/config/env";
+import { clearSessionCookie, setSessionCookie } from "@/lib/session-cookie";
 
 /**
- * POST /api/sessions
+ * Session routes. The credential travels only in the HttpOnly cookie, never in
+ * the response body or a URL (Security.md §3).
  *
- * Creates a temporary session after the privacy notice is accepted.
- * Per API.md:
- *   request  { "privacyNoticeAccepted": true }
- *   response { sessionId, expiresInSeconds: 1800, absoluteExpiresInSeconds: 7200 }
- * The token is also set as a Secure, HttpOnly, SameSite cookie.
+ * Legacy paths (`/api/sessions`) and v1 paths (`/api/v1/sessions`) share these
+ * handlers until the frontend migration is complete (D6).
  */
+
+/** POST /api/sessions — create an anonymous session after consent. */
 export async function POST(request: Request) {
   const body = await readJsonBody(request);
   if (!body.ok) {
@@ -55,37 +54,35 @@ export async function POST(request: Request) {
   }
 
   // Opportunistic cleanup keeps the ephemeral store small.
-  cleanupExpiredSessions();
+  await cleanupExpiredSessions();
 
-  const session = createSession();
+  const session = await createSession();
 
   const response = NextResponse.json({
-    sessionId: session.sessionId,
-    expiresInSeconds: session.expiresInSeconds,
-    absoluteExpiresInSeconds: session.absoluteExpiresInSeconds,
+    session: {
+      status: "active",
+      expiresAt: session.expiresAt,
+    },
   });
 
-  response.cookies.set("temara_session", session.sessionId, {
-    httpOnly: true,
-    secure: getConfig().isProduction,
-    sameSite: "strict",
-    path: "/",
-    maxAge: session.expiresInSeconds,
-  });
+  // Absolute lifetime: the cookie must survive idle refreshes.
+  setSessionCookie(
+    response,
+    session.sessionId,
+    session.absoluteExpiresInSeconds
+  );
 
   return response;
 }
 
 /**
- * GET /api/sessions
- * Lightweight validity check. Returns only TTL metadata, never chat content.
+ * GET /api/sessions — lightweight validity check for the current cookie.
+ * Query-string credentials are deliberately ignored.
  */
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const sessionId = searchParams.get("id") ?? getSessionId(request);
+  const validated = await validateSession(getSessionId(request));
 
-  const validated = validateSession(sessionId);
-  if (!validated.valid) {
+  if (!validated.valid || !validated.sessionData) {
     return jsonError(
       request,
       "SESSION_EXPIRED",
@@ -95,63 +92,25 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    valid: true,
+    status: "active",
+    expiresAt: new Date(validated.sessionData.absoluteExpiresAt).toISOString(),
     timeRemaining: validated.timeRemaining,
   });
 }
 
 /**
- * PUT /api/sessions
- * Refreshes the idle TTL after valid activity (never beyond absolute expiry).
- */
-export async function PUT(request: Request) {
-  const body = await readJsonBody(request);
-  if (!body.ok) {
-    return jsonError(request, body.code, body.message, body.status);
-  }
-
-  const payload = body.data as { sessionId?: string } | undefined;
-  const sessionId = payload?.sessionId ?? getSessionId(request);
-  if (!sessionId) {
-    return jsonError(request, "SESSION_NOT_FOUND", "Session ID diperlukan", 404);
-  }
-
-  if (!refreshSession(sessionId)) {
-    return jsonError(
-      request,
-      "SESSION_EXPIRED",
-      "Sesi tidak valid atau telah berakhir",
-      410
-    );
-  }
-
-  return NextResponse.json({ refreshed: true });
-}
-
-/**
- * DELETE /api/sessions/current
- * Ends the session, deletes the ephemeral context and clears the cookie.
+ * DELETE /api/sessions — end the current session and clear the cookie.
+ * The session is identified only by the cookie.
  */
 export async function DELETE(request: Request) {
-  const body = await readJsonBody(request);
-  if (!body.ok) {
-    return jsonError(request, body.code, body.message, body.status);
-  }
+  const sessionId = getSessionId(request);
 
-  const payload = body.data as { sessionId?: string } | undefined;
-  const sessionId = payload?.sessionId ?? getSessionId(request);
   if (sessionId) {
-    deleteSession(sessionId);
+    await deleteSession(sessionId);
     resetRateLimit(getClientIp(request), sessionId);
   }
 
-  const response = NextResponse.json({ state: "ENDED" });
-  response.cookies.set("temara_session", "", {
-    httpOnly: true,
-    secure: getConfig().isProduction,
-    sameSite: "strict",
-    path: "/",
-    maxAge: 0,
-  });
+  const response = NextResponse.json({ success: true });
+  clearSessionCookie(response);
   return response;
 }

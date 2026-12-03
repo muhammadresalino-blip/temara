@@ -53,7 +53,7 @@ export async function POST(request: Request) {
 
   // 2. Session validity.
   const sessionId = getSessionId(request);
-  const validated = validateSession(sessionId);
+  const validated = await validateSession(sessionId);
   if (!validated.valid || !sessionId) {
     return jsonError(
       request,
@@ -78,23 +78,26 @@ export async function POST(request: Request) {
   }
 
   // Refresh idle TTL after valid activity.
-  refreshSession(sessionId);
+  await refreshSession(sessionId);
 
   // 4. If the session already entered crisis, keep suppressing ordinary chat flow.
-  if (isCrisis(sessionId)) {
+  if (await isCrisis(sessionId)) {
     return NextResponse.json(buildCrisisReply());
   }
 
   // 5. Crisis pre-check on the new message.
   const crisisCheck = detectCrisis(message);
   if (crisisCheck.isCrisis) {
-    markCrisis(sessionId);
+    await markCrisis(sessionId);
     return NextResponse.json(buildCrisisReply());
   }
 
   // 6. Build the ephemeral context and call the provider from the backend only.
-  appendMessage(sessionId, { role: "user", content: message });
-  const context = getMessages(sessionId).map((m) => ({ role: m.role, content: m.content }));
+  await appendMessage(sessionId, { role: "user", content: message });
+  const context = (await getMessages(sessionId)).map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
 
   let aiResponse: string;
   try {
@@ -111,8 +114,8 @@ export async function POST(request: Request) {
 
   // 7. Safety-validate + filter output before returning.
   const safeReply = filterAIOutput(validateAIOutput(aiResponse));
-  appendMessage(sessionId, { role: "assistant", content: safeReply });
-  refreshSession(sessionId);
+  await appendMessage(sessionId, { role: "assistant", content: safeReply });
+  await refreshSession(sessionId);
 
   return NextResponse.json({
     state: "ACTIVE",

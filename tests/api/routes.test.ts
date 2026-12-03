@@ -1,5 +1,5 @@
 /**
- * Integration tests for the public API contract (API.md).
+ * Integration tests for the public API contract.
  *
  * These call the route handlers directly with Web `Request` objects, so they
  * exercise session cookies, rate limiting, crisis suppression, and the action
@@ -7,10 +7,17 @@
  */
 
 import { describe, it, expect } from "vitest";
+import * as sessionsRoute from "@/app/api/sessions/route";
 import {
   POST as createSessionRoute,
+  GET as getSessionRoute,
   DELETE as endSessionRoute,
 } from "@/app/api/sessions/route";
+import { POST as createV1SessionRoute } from "@/app/api/v1/sessions/route";
+import {
+  GET as getV1CurrentRoute,
+  DELETE as endV1SessionRoute,
+} from "@/app/api/v1/sessions/current/route";
 import { POST as chatRoute } from "@/app/api/chat/route";
 import { POST as actionPlanRoute } from "@/app/api/action-plan/route";
 
@@ -20,7 +27,18 @@ function nextIp(): string {
   return `10.10.0.${ipCounter}`;
 }
 
-async function createTestSession(): Promise<{ sessionId: string; ip: string }> {
+function cookieHeader(response: Response): string {
+  const setCookie = response.headers.get("set-cookie") ?? "";
+  const match = setCookie.match(/temara_session=([^;]+)/);
+  expect(match).not.toBeNull();
+  return `temara_session=${match?.[1] ?? ""}`;
+}
+
+async function createTestSession(): Promise<{
+  sessionId: string;
+  cookie: string;
+  ip: string;
+}> {
   const ip = nextIp();
   const response = await createSessionRoute(
     new Request("http://localhost/api/sessions", {
@@ -34,8 +52,12 @@ async function createTestSession(): Promise<{ sessionId: string; ip: string }> {
   );
 
   expect(response.status).toBe(200);
-  const data = await response.json();
-  return { sessionId: data.sessionId as string, ip };
+  const cookie = cookieHeader(response);
+  return {
+    sessionId: cookie.replace("temara_session=", ""),
+    cookie,
+    ip,
+  };
 }
 
 function buildRequest(
@@ -77,7 +99,7 @@ describe("POST /api/sessions", () => {
     expect(typeof data.requestId).toBe("string");
   });
 
-  it("creates a session and sets a hardened HttpOnly cookie", async () => {
+  it("creates a session cookie without exposing the credential", async () => {
     const response = await createSessionRoute(
       new Request("http://localhost/api/sessions", {
         method: "POST",
@@ -91,14 +113,51 @@ describe("POST /api/sessions", () => {
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(typeof data.sessionId).toBe("string");
-    expect(data.expiresInSeconds).toBe(1800);
-    expect(data.absoluteExpiresInSeconds).toBe(7200);
+    expect(data.session.status).toBe("active");
+    expect(typeof data.session.expiresAt).toBe("string");
+    expect(data.sessionId).toBeUndefined();
+    expect(data.expiresInSeconds).toBeUndefined();
 
     const cookie = response.headers.get("set-cookie") ?? "";
     expect(cookie).toContain("temara_session=");
     expect(cookie.toLowerCase()).toContain("httponly");
     expect(cookie.toLowerCase()).toContain("samesite=strict");
+    // Absolute lifetime, so idle refreshes do not log the user out.
+    expect(cookie.toLowerCase()).toContain("max-age=7200");
+  });
+});
+
+describe("GET /api/sessions", () => {
+  it("ignores a credential supplied in the query string", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const response = await getSessionRoute(
+      new Request(`http://localhost/api/sessions?id=${sessionId}`, {
+        headers: { "x-forwarded-for": ip },
+      })
+    );
+
+    expect(response.status).toBe(410);
+  });
+
+  it("reads the session from the HttpOnly cookie", async () => {
+    const { cookie } = await createTestSession();
+
+    const response = await getSessionRoute(
+      new Request("http://localhost/api/sessions", {
+        headers: { cookie },
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.status).toBe("active");
+    expect(typeof data.expiresAt).toBe("string");
+    expect(data.timeRemaining.idleSeconds).toBeGreaterThan(0);
+  });
+
+  it("does not expose a PUT refresh route", () => {
+    expect("PUT" in sessionsRoute).toBe(false);
   });
 });
 
@@ -241,17 +300,15 @@ describe("DELETE /api/sessions", () => {
       new Request("http://localhost/api/sessions", {
         method: "DELETE",
         headers: {
-          "content-type": "application/json",
           "x-forwarded-for": ip,
           cookie: `temara_session=${sessionId}`,
         },
-        body: JSON.stringify({}),
       })
     );
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.state).toBe("ENDED");
+    expect(data.success).toBe(true);
 
     const cookie = response.headers.get("set-cookie") ?? "";
     expect(cookie).toContain("temara_session=");
@@ -259,6 +316,49 @@ describe("DELETE /api/sessions", () => {
 
     const after = await chatRoute(
       buildRequest("/api/chat", { message: "halo" }, { sessionId, ip: nextIp() })
+    );
+    expect(after.status).toBe(410);
+  });
+});
+
+describe("v1 session routes", () => {
+  it("creates, reads, and deletes through /api/v1", async () => {
+    const createResponse = await createV1SessionRoute(
+      new Request("http://localhost/api/v1/sessions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": nextIp(),
+        },
+        body: JSON.stringify({ privacyNoticeAccepted: true }),
+      })
+    );
+
+    expect(createResponse.status).toBe(200);
+    const cookie = cookieHeader(createResponse);
+
+    const current = await getV1CurrentRoute(
+      new Request("http://localhost/api/v1/sessions/current", {
+        headers: { cookie },
+      })
+    );
+    expect(current.status).toBe(200);
+    const currentData = await current.json();
+    expect(currentData.status).toBe("active");
+
+    const deleted = await endV1SessionRoute(
+      new Request("http://localhost/api/v1/sessions/current", {
+        method: "DELETE",
+        headers: { cookie },
+      })
+    );
+    expect(deleted.status).toBe(200);
+    expect((await deleted.json()).success).toBe(true);
+
+    const after = await getV1CurrentRoute(
+      new Request("http://localhost/api/v1/sessions/current", {
+        headers: { cookie },
+      })
     );
     expect(after.status).toBe(410);
   });

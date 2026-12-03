@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   try {
     const sessionId = getSessionId(request);
 
-    const validated = validateSession(sessionId);
+    const validated = await validateSession(sessionId);
     if (!validated.valid || !sessionId) {
       return jsonError(
         request,
@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     }
 
     // Refresh idle TTL only after a valid request.
-    refreshSession(sessionId);
+    await refreshSession(sessionId);
 
     // Crisis overrides the ordinary plan for the rest of the session.
-    if (isCrisis(sessionId)) {
+    if (await isCrisis(sessionId)) {
       return NextResponse.json(buildCrisisReply());
     }
 
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     // never persisted. When a provider is wired in for structured plans
     // (Milestone 0 decision), the adapter must return this same shape and the
     // server must validate it before responding.
-    const candidatePlan = buildActionPlan(getMessages(sessionId));
+    const candidatePlan = buildActionPlan(await getMessages(sessionId));
 
     // Runtime schema validation before returning (API.md, Security.md).
     const parsed = actionPlanSchema.safeParse(candidatePlan);

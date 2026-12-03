@@ -90,7 +90,7 @@ export default function ConsultationPage() {
           setError("Sesi telah berakhir. Mulai sesi baru untuk melanjutkan.");
         } else {
           setError(
-            data?.message ??
+            data?.error?.message ??
               "Layanan AI sementara tidak tersedia. Kamu tetap dapat membaca edukasi."
           );
         }
@@ -137,7 +137,7 @@ export default function ConsultationPage() {
           setError("Sesi telah berakhir. Mulai sesi baru untuk membuat ringkasan.");
         } else {
           setError(
-            data?.message ??
+            data?.error?.message ??
               "Ringkasan belum dapat dibuat. Kamu tetap dapat membaca edukasi."
           );
         }

@@ -19,11 +19,13 @@ dengan AI. Tanpa akun, tanpa pembayaran, tanpa riwayat percakapan yang disimpan.
 | Identitas | Tidak ada login, nama, atau email. Sesi diwakili token acak. |
 | Penyimpanan | Konteks percakapan hanya di memori server, tidak di database. |
 | Kedaluwarsa | Idle 30 menit, absolut 2 jam. |
-| Cookie | `temara_session`, `HttpOnly`, `SameSite=Strict`, `Secure` di produksi. |
+| Cookie | `temara_session`, `HttpOnly`, `SameSite=Strict`, `Secure` di produksi. `maxAge` memakai absolute TTL; idle TTL tetap ditegakkan server. |
 | Action Plan | Dihitung dari konteks sementara, tidak disimpan di server; pengguna dapat menyalin/mengunduh dari browser. |
 | Log | Tidak ada isi pesan, prompt, atau kunci API yang dicatat. |
 
-Menutup sesi (`DELETE /api/sessions`) langsung menghapus konteks dan cookie.
+Menutup sesi (`DELETE /api/v1/sessions/current`, alias `DELETE /api/sessions`)
+langsung menghapus konteks dan cookie. Credential hanya dibaca dari cookie;
+query `?id=` dan `sessionId` di body tidak diterima.
 
 ## Tumpukan teknologi
 
@@ -78,9 +80,10 @@ npm run test:watch # Vitest mode watch
 | `/education` | static | Katalog materi edukasi. |
 | `/education/[category]` | static | Artikel Markdown; slug divalidasi di `proxy.ts`. |
 | `/privacy` | static | Pemberitahuan privasi dan keselamatan. |
-| `POST /api/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`). |
-| `DELETE /api/sessions` | API | Mengakhiri sesi dan menghapus konteks. |
-| `POST /api/chat` | API | Pesan → deteksi krisis → provider → filter output. |
+| `POST /api/v1/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`); credential hanya di cookie. Alias lama: `POST /api/sessions`. |
+| `GET /api/v1/sessions/current` | API | Status sesi dari cookie. Alias lama: `GET /api/sessions`. |
+| `DELETE /api/v1/sessions/current` | API | Mengakhiri sesi dan menghapus cookie. Alias lama: `DELETE /api/sessions`. |
+| `POST /api/chat` | API | Pesan → deteksi krisis → provider → filter output. Alias v1 menyusul Fase 4. |
 | `POST /api/action-plan` | API | Action Plan maksimum 3 prioritas; ditekan saat krisis. |
 | `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. |
 
