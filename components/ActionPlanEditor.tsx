@@ -3,13 +3,11 @@
 import type { ActionPlan } from "@/schemas/action-plan.schema";
 import {
   PLAN_EDIT_LIMITS,
-  appendPriority,
-  appendStep,
-  removePriority,
-  removeStep,
-  updatePriorityFields,
-  updateStep,
+  appendAction,
+  removeAction,
+  updateActionFields,
   updateSummary,
+  updateTitle,
 } from "@/lib/action-plan-edits";
 
 type Props = {
@@ -29,7 +27,7 @@ export default function ActionPlanEditor({
   onSave,
   onCancel,
 }: Props) {
-  const canAddPriority = plan.priorities.length < PLAN_EDIT_LIMITS.maxPriorities;
+  const canAddAction = plan.actions.length < PLAN_EDIT_LIMITS.maxActions;
 
   return (
     <div className="mt-6">
@@ -37,6 +35,23 @@ export default function ActionPlanEditor({
         Ubah kata-katanya agar terasa pas untukmu. Rencana ini hanya tersimpan di
         tab ini dan tidak dikirim ke server.
       </p>
+
+      <div className="mt-5">
+        <label
+          htmlFor="plan-title"
+          className="block text-sm font-medium text-text"
+        >
+          Judul rencana
+        </label>
+        <input
+          id="plan-title"
+          type="text"
+          value={plan.title}
+          maxLength={PLAN_EDIT_LIMITS.title}
+          onChange={(event) => onChange(updateTitle(plan, event.target.value))}
+          className="mt-2 w-full rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text"
+        />
+      </div>
 
       <div className="mt-5">
         <label
@@ -59,30 +74,30 @@ export default function ActionPlanEditor({
       </div>
 
       <div className="mt-5 space-y-4">
-        {plan.priorities.map((priority, priorityIndex) => (
+        {plan.actions.map((action, actionIndex) => (
           <fieldset
-            key={priorityIndex}
+            key={actionIndex}
             className="rounded-xl border border-border bg-surface p-5"
           >
             <legend className="px-1 text-sm font-semibold text-primary">
-              Prioritas {priorityIndex + 1}
+              Langkah {actionIndex + 1}
             </legend>
 
             <label
-              htmlFor={`priority-title-${priorityIndex}`}
+              htmlFor={`action-title-${actionIndex}`}
               className="mt-2 block text-sm font-medium text-text"
             >
               Judul langkah
             </label>
             <input
-              id={`priority-title-${priorityIndex}`}
+              id={`action-title-${actionIndex}`}
               type="text"
-              value={priority.title}
-              maxLength={PLAN_EDIT_LIMITS.title}
+              value={action.title}
+              maxLength={PLAN_EDIT_LIMITS.actionTitle}
               placeholder="Contoh: Atur ulang jam tidur"
               onChange={(event) =>
                 onChange(
-                  updatePriorityFields(plan, priorityIndex, {
+                  updateActionFields(plan, actionIndex, {
                     title: event.target.value,
                   })
                 )
@@ -91,81 +106,37 @@ export default function ActionPlanEditor({
             />
 
             <label
-              htmlFor={`priority-why-${priorityIndex}`}
+              htmlFor={`action-description-${actionIndex}`}
               className="mt-3 block text-sm font-medium text-text"
             >
-              Kenapa langkah ini membantu
+              Penjelasan singkat
             </label>
             <textarea
-              id={`priority-why-${priorityIndex}`}
-              rows={2}
-              value={priority.why}
-              maxLength={PLAN_EDIT_LIMITS.why}
+              id={`action-description-${actionIndex}`}
+              rows={3}
+              value={action.description}
+              maxLength={PLAN_EDIT_LIMITS.actionDescription}
               onChange={(event) =>
                 onChange(
-                  updatePriorityFields(plan, priorityIndex, {
-                    why: event.target.value,
+                  updateActionFields(plan, actionIndex, {
+                    description: event.target.value,
                   })
                 )
               }
               className="mt-2 w-full resize-none rounded-lg border border-border bg-surface px-4 py-2 text-sm text-text"
             />
+            <p className="mt-1 text-right text-xs text-muted-text">
+              {action.description.length}/{PLAN_EDIT_LIMITS.actionDescription}
+            </p>
 
-            <p className="mt-4 text-sm font-medium text-text">Langkah</p>
-            <ul className="mt-2 space-y-2">
-              {priority.steps.map((step, stepIndex) => (
-                <li key={stepIndex} className="flex items-start gap-2">
-                  <input
-                    type="text"
-                    value={step}
-                    maxLength={PLAN_EDIT_LIMITS.step}
-                    aria-label={`Langkah ${stepIndex + 1} untuk prioritas ${
-                      priorityIndex + 1
-                    }`}
-                    onChange={(event) =>
-                      onChange(
-                        updateStep(
-                          plan,
-                          priorityIndex,
-                          stepIndex,
-                          event.target.value
-                        )
-                      )
-                    }
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange(removeStep(plan, priorityIndex, stepIndex))
-                    }
-                    disabled={priority.steps.length <= 1}
-                    className="shrink-0 rounded-lg border border-danger/50 px-3 py-2 text-sm text-danger hover:bg-danger/5 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Hapus
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-3 flex flex-wrap justify-between gap-2">
+            <div className="mt-3 flex justify-end">
               <button
                 type="button"
-                onClick={() => onChange(appendStep(plan, priorityIndex))}
-                disabled={
-                  priority.steps.length >= PLAN_EDIT_LIMITS.maxStepsPerPriority
-                }
-                className="rounded-lg border border-border px-3 py-2 text-sm text-text hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Tambah langkah
-              </button>
-              <button
-                type="button"
-                onClick={() => onChange(removePriority(plan, priorityIndex))}
-                disabled={plan.priorities.length <= 1}
+                onClick={() => onChange(removeAction(plan, actionIndex))}
+                disabled={plan.actions.length <= 1}
                 className="rounded-lg border border-danger/50 px-3 py-2 text-sm text-danger hover:bg-danger/5 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Hapus prioritas
+                Hapus langkah
               </button>
             </div>
           </fieldset>
@@ -174,11 +145,11 @@ export default function ActionPlanEditor({
 
       <button
         type="button"
-        onClick={() => onChange(appendPriority(plan))}
-        disabled={!canAddPriority}
+        onClick={() => onChange(appendAction(plan))}
+        disabled={!canAddAction}
         className="mt-4 rounded-lg border border-border px-4 py-2 text-sm text-text hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
       >
-        Tambah prioritas
+        Tambah langkah
       </button>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">

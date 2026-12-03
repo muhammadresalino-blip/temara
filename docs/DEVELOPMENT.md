@@ -86,7 +86,7 @@ npm run test:watch # Vitest mode watch
 | `POST /api/v1/consultations/messages` | API | Pesan → krisis → tahap adaptif → provider → filter output; satu pertanyaan utama. |
 | `POST /api/v1/consultations/continue` | API | Maju satu tahap bila konteks mencukupi; tidak memaksa lompat tahap. |
 | `POST /api/chat` | API | Alias lama untuk `/api/v1/consultations/messages` (bentuk respons lama). |
-| `POST /api/action-plan` | API | Action Plan maksimum 3 prioritas; ditekan saat krisis. Alias v1 menyusul Fase 6. |
+| `POST /api/v1/action-plans` | API | Action Plan sesuai `API.md` §7: maksimal 3 langkah, ditekan saat krisis, tidak dipersistensi. Alias lama: `POST /api/action-plan`. |
 | `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. Alias: `GET /api/v1/health`. |
 
 ## Arsitektur keamanan

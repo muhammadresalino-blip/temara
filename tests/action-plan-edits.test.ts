@@ -4,127 +4,140 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { actionPlanSchema, type ActionPlan } from "@/schemas/action-plan.schema";
 import {
-  appendPriority,
-  appendStep,
+  ACTION_PLAN_DISCLAIMER,
+  ACTION_PLAN_TITLE,
+  actionPlanSchema,
+  type ActionPlan,
+} from "@/schemas/action-plan.schema";
+import {
+  appendAction,
   finalizePlan,
   hasEdits,
   PLAN_EDIT_LIMITS,
-  removePriority,
-  removeStep,
-  updatePriorityFields,
-  updateStep,
+  removeAction,
+  updateActionFields,
   updateSummary,
+  updateTitle,
 } from "@/lib/action-plan-edits";
 
 function makePlan(): ActionPlan {
   return {
+    title: ACTION_PLAN_TITLE,
     summary: "Kamu sedang menghadapi beban kerja.",
-    possibleContributors: ["Beban tugas"],
-    strengthsAndSupports: ["Sudah mau bercerita"],
-    priorities: [
+    possibleFactors: ["Beban tugas"],
+    strengths: ["Sudah mau bercerita"],
+    actions: [
       {
         title: "Atur ulang jam tidur",
-        why: "Tidur teratur membantu.",
-        steps: ["Tetapkan jam tidur", "Kurangi layar"],
-        category: "DAILY_HABITS",
+        description: "Tetapkan jam tidur dan kurangi layar sebelum tidur.",
       },
     ],
-    reflectionPrompts: ["Apa yang bisa aku kendalikan?"],
+    selfCare: ["Beri jeda untuk bernapas."],
+    reflectionQuestions: ["Apa yang bisa aku kendalikan?"],
     professionalSupport: null,
-    disclaimer: "Ini adalah saran umum, bukan diagnosis.",
+    disclaimer: ACTION_PLAN_DISCLAIMER,
   };
 }
 
 describe("action plan editing limits", () => {
-  it("clamps the summary and steps to the schema maximum", () => {
-    const longSummary = updateSummary(makePlan(), "a".repeat(1000));
+  it("clamps the title, summary, and action text to the schema maximum", () => {
+    const longTitle = updateTitle(makePlan(), "a".repeat(1000));
+    expect(longTitle.title).toHaveLength(PLAN_EDIT_LIMITS.title);
+
+    const longSummary = updateSummary(makePlan(), "b".repeat(1000));
     expect(longSummary.summary).toHaveLength(PLAN_EDIT_LIMITS.summary);
 
-    const longStep = updateStep(makePlan(), 0, 0, "b".repeat(1000));
-    expect(longStep.priorities[0].steps[0]).toHaveLength(PLAN_EDIT_LIMITS.step);
+    const longAction = updateActionFields(makePlan(), 0, {
+      title: "c".repeat(1000),
+      description: "d".repeat(1000),
+    });
+    expect(longAction.actions[0].title).toHaveLength(
+      PLAN_EDIT_LIMITS.actionTitle
+    );
+    expect(longAction.actions[0].description).toHaveLength(
+      PLAN_EDIT_LIMITS.actionDescription
+    );
   });
 
-  it("allows at most three steps per priority", () => {
+  it("allows at most three actions", () => {
     let plan = makePlan();
-    plan = appendStep(plan, 0);
-    plan = appendStep(plan, 0);
-    plan = appendStep(plan, 0);
+    plan = appendAction(plan);
+    plan = appendAction(plan);
+    plan = appendAction(plan);
 
-    expect(plan.priorities[0].steps).toHaveLength(3);
+    expect(plan.actions).toHaveLength(3);
   });
 
-  it("never removes the last step of a priority", () => {
-    let plan = makePlan();
-    plan = removeStep(plan, 0, 0);
-    const afterSecondRemove = removeStep(plan, 0, 0);
-
-    expect(afterSecondRemove.priorities[0].steps).toHaveLength(1);
-  });
-
-  it("allows at most three priorities", () => {
-    let plan = makePlan();
-    plan = appendPriority(plan);
-    plan = appendPriority(plan);
-    plan = appendPriority(plan);
-
-    expect(plan.priorities).toHaveLength(3);
-  });
-
-  it("never removes the last priority", () => {
-    const plan = removePriority(makePlan(), 0);
-    expect(plan.priorities).toHaveLength(1);
+  it("never removes the last action", () => {
+    const plan = removeAction(makePlan(), 0);
+    expect(plan.actions).toHaveLength(1);
   });
 
   it("does not mutate the plan passed in", () => {
     const original = makePlan();
     const snapshot = JSON.stringify(original);
 
+    updateTitle(original, "baru");
     updateSummary(original, "baru");
-    updateStep(original, 0, 0, "baru");
-    appendPriority(original);
-    removeStep(original, 0, 0);
+    updateActionFields(original, 0, { title: "baru" });
+    appendAction(original);
+    removeAction(original, 0);
 
     expect(JSON.stringify(original)).toBe(snapshot);
   });
 });
 
 describe("finalizePlan", () => {
-  it("trims whitespace and drops empty steps", () => {
+  it("trims whitespace and fills blank action fields", () => {
     let plan = makePlan();
-    plan = updateStep(plan, 0, 0, "  Tetapkan jam tidur  ");
-    plan = appendStep(plan, 0);
-    plan = updateStep(plan, 0, 2, "   ");
+    plan = updateActionFields(plan, 0, {
+      title: "  Tetapkan jam tidur  ",
+      description: "   ",
+    });
 
     const finalized = finalizePlan(plan);
 
-    expect(finalized.priorities[0].steps).toEqual(["Tetapkan jam tidur", "Kurangi layar"]);
+    expect(finalized.actions[0].title).toBe("Tetapkan jam tidur");
+    expect(finalized.actions[0].description.length).toBeGreaterThan(0);
   });
 
   it("fills blanks so the result still satisfies the server schema", () => {
     let plan = makePlan();
+    plan = updateTitle(plan, "   ");
     plan = updateSummary(plan, "   ");
-    plan = updatePriorityFields(plan, 0, { title: "  ", why: "" });
-    plan = updateStep(plan, 0, 0, "");
-    plan = removeStep(plan, 0, 1);
+    plan = updateActionFields(plan, 0, { title: "  ", description: "" });
 
     const finalized = finalizePlan(plan);
 
     expect(actionPlanSchema.safeParse(finalized).success).toBe(true);
-    expect(finalized.priorities[0].steps).toHaveLength(1);
+    expect(finalized.actions).toHaveLength(1);
+  });
+
+  it("drops empty list items and clamps the support string", () => {
+    const plan = finalizePlan({
+      ...makePlan(),
+      possibleFactors: ["  ", "Beban tugas", "a".repeat(500)],
+      professionalSupport: `  ${"b".repeat(500)}  `,
+    });
+
+    expect(plan.possibleFactors).toEqual([
+      "Beban tugas",
+      "a".repeat(PLAN_EDIT_LIMITS.listItem),
+    ]);
+    expect(plan.professionalSupport).toHaveLength(400);
   });
 
   it("keeps a schema-valid plan valid end to end", () => {
     let plan = makePlan();
-    plan = appendPriority(plan);
-    plan = appendPriority(plan);
-    plan = updateStep(plan, 2, 0, "Langkah ketiga");
+    plan = appendAction(plan);
+    plan = appendAction(plan);
+    plan = updateActionFields(plan, 2, { title: "Langkah ketiga" });
 
     const finalized = finalizePlan(plan);
 
     expect(actionPlanSchema.safeParse(finalized).success).toBe(true);
-    expect(finalized.priorities).toHaveLength(3);
+    expect(finalized.actions).toHaveLength(3);
   });
 });
 
@@ -136,10 +149,18 @@ describe("hasEdits", () => {
     expect(hasEdits(original, roundTripped)).toBe(false);
   });
 
-  it("detects a changed step", () => {
+  it("detects a changed action description", () => {
     const original = makePlan();
-    const changed = updateStep(original, 0, 0, "Langkah baru");
+    const changed = updateActionFields(original, 0, {
+      description: "Penjelasan baru",
+    });
 
     expect(hasEdits(original, changed)).toBe(true);
+  });
+
+  it("detects a changed plan title", () => {
+    expect(hasEdits(makePlan(), updateTitle(makePlan(), "Judul baru"))).toBe(
+      true
+    );
   });
 });

@@ -153,10 +153,10 @@ export default function ConsultationPage() {
     setError(null);
 
     try {
-      const response = await fetch("/api/action-plan", {
+      const response = await fetch("/api/v1/action-plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ generate: true }),
+        body: JSON.stringify({ intent: "generate" }),
       });
 
       const data = await response.json().catch(() => null);
@@ -180,9 +180,9 @@ export default function ConsultationPage() {
         return;
       }
 
-      if (data?.state === "READY" && data.plan) {
+      if (data?.actionPlan) {
         // The plan only lives in this tab; it is never stored on the server.
-        sessionStorage.setItem("temara_plan", JSON.stringify(data.plan));
+        sessionStorage.setItem("temara_plan", JSON.stringify(data.actionPlan));
         router.push("/action-plan");
       }
     } catch {

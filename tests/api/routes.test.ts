@@ -265,7 +265,7 @@ describe("POST /api/action-plan", () => {
     expect(response.status).toBe(410);
   });
 
-  it("returns a schema-valid plan with at most three priorities", async () => {
+  it("returns a schema-valid plan with at most three actions", async () => {
     const { sessionId, ip } = await createTestSession();
 
     const response = await actionPlanRoute(
@@ -275,8 +275,10 @@ describe("POST /api/action-plan", () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.state).toBe("READY");
-    expect(Array.isArray(data.plan.priorities)).toBe(true);
-    expect(data.plan.priorities.length).toBeLessThanOrEqual(3);
+    expect(data.plan.title).toBe("Rencana Langkah Awal");
+    expect(Array.isArray(data.plan.actions)).toBe(true);
+    expect(data.plan.actions.length).toBeLessThanOrEqual(3);
+    expect(data.plan.professionalSupport).toBeNull();
     expect(data.plan.disclaimer).toContain("bukan diagnosis");
   });
 

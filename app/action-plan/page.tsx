@@ -5,41 +5,11 @@ import Link from "next/link";
 import ActionPlanEditor from "@/components/ActionPlanEditor";
 import type { ActionPlan } from "@/schemas/action-plan.schema";
 import { finalizePlan, hasEdits } from "@/lib/action-plan-edits";
-
-const STORAGE_KEY = "temara_plan";
-
-function planToText(plan: ActionPlan): string {
-  const lines: string[] = [];
-  lines.push("Langkah kecil yang bisa dicoba", "");
-  lines.push(`Ringkasan: ${plan.summary}`, "");
-  if (plan.possibleContributors.length) {
-    lines.push("Hal yang mungkin berkontribusi:");
-    plan.possibleContributors.forEach((c) => lines.push(`- ${c}`));
-    lines.push("");
-  }
-  if (plan.strengthsAndSupports.length) {
-    lines.push("Kekuatan atau dukungan:");
-    plan.strengthsAndSupports.forEach((c) => lines.push(`- ${c}`));
-    lines.push("");
-  }
-  plan.priorities.slice(0, 3).forEach((p, i) => {
-    lines.push(`${i + 1}. ${p.title}`);
-    lines.push(`   Alasan: ${p.why}`);
-    p.steps.forEach((s) => lines.push(`   - ${s}`));
-    lines.push("");
-  });
-  if (plan.reflectionPrompts.length) {
-    lines.push("Pertanyaan refleksi (opsional):");
-    plan.reflectionPrompts.forEach((q) => lines.push(`- ${q}`));
-    lines.push("");
-  }
-  if (plan.professionalSupport) {
-    lines.push(`Dukungan profesional: ${plan.professionalSupport.suggestion}`);
-    lines.push(plan.professionalSupport.reason, "");
-  }
-  lines.push(plan.disclaimer);
-  return lines.join("\n");
-}
+import {
+  ACTION_PLAN_STORAGE_KEY,
+  parseStoredPlan,
+} from "@/modules/action-plan/storage";
+import { planToText } from "@/modules/action-plan/text";
 
 export default function ActionPlanPage() {
   const [plan, setPlan] = useState<ActionPlan | null>(null);
@@ -50,25 +20,36 @@ export default function ActionPlanPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
+    const result = parseStoredPlan(
+      sessionStorage.getItem(ACTION_PLAN_STORAGE_KEY)
+    );
 
-    let storedPlan: ActionPlan | null = null;
-    try {
-      storedPlan = JSON.parse(raw) as ActionPlan;
-    } catch {
-      storedPlan = null;
+    if (result.status === "empty") return;
+
+    if (result.status === "invalid") {
+      sessionStorage.removeItem(ACTION_PLAN_STORAGE_KEY);
+      // sessionStorage is an external system to React and is read once here.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setNotice(
+        "Rencana yang tersimpan tidak dapat dibaca. Silakan buat ringkasan baru dari konsultasi."
+      );
+      return;
     }
 
-    // The plan only exists in this tab's sessionStorage, which is an external
-    // system to React. Hydrating it once after mount is intentional.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPlan(storedPlan);
-    setOriginalPlan(storedPlan);
+    if (result.migrated) {
+      sessionStorage.setItem(
+        ACTION_PLAN_STORAGE_KEY,
+        JSON.stringify(result.plan)
+      );
+      setNotice("Rencana lama berhasil diperbarui ke format baru.");
+    }
+
+    setPlan(result.plan);
+    setOriginalPlan(result.plan);
   }, []);
 
   const persist = (next: ActionPlan) => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    sessionStorage.setItem(ACTION_PLAN_STORAGE_KEY, JSON.stringify(next));
   };
 
   const startEditing = () => {
@@ -135,6 +116,14 @@ export default function ActionPlanPage() {
           <p className="mt-3 text-sm text-muted-text">
             Mulai percakapan dulu, lalu pilih “Buat ringkasan langkah”.
           </p>
+          {notice && (
+            <p
+              role="status"
+              className="mt-3 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-warning"
+            >
+              {notice}
+            </p>
+          )}
           <Link
             href="/consultation"
             className="mt-6 inline-block rounded-lg bg-primary px-5 py-3 text-white hover:bg-primary-hover"
@@ -151,14 +140,16 @@ export default function ActionPlanPage() {
   return (
     <div className="flex flex-1 justify-center bg-background px-4 py-10">
       <main id="main-content" className="w-full max-w-2xl">
-        <h1 className="text-2xl font-semibold text-primary">
-          Langkah kecil yang bisa dicoba
-        </h1>
+        <h1 className="text-2xl font-semibold text-primary">{plan.title}</h1>
         <p className="mt-1 text-sm text-muted-text">
           Saran umum, bukan diagnosis atau pengganti bantuan profesional.
         </p>
 
-        <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm text-primary">
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-3 min-h-5 text-sm text-primary"
+        >
           {notice ?? ""}
         </p>
 
@@ -178,57 +169,67 @@ export default function ActionPlanPage() {
               <p className="mt-2 text-text">{plan.summary}</p>
             </section>
 
-            {plan.possibleContributors.length > 0 && (
+            {plan.possibleFactors.length > 0 && (
               <section className="mt-4 rounded-xl border border-border bg-surface p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
                   Hal yang mungkin berkontribusi
                 </h2>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
-                  {plan.possibleContributors.map((c, i) => (
-                    <li key={i}>{c}</li>
+                  {plan.possibleFactors.map((factor, index) => (
+                    <li key={index}>{factor}</li>
                   ))}
                 </ul>
               </section>
             )}
 
-            {plan.strengthsAndSupports.length > 0 && (
+            {plan.strengths.length > 0 && (
               <section className="mt-4 rounded-xl border border-border bg-surface p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
                   Kekuatan atau dukungan
                 </h2>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
-                  {plan.strengthsAndSupports.map((c, i) => (
-                    <li key={i}>{c}</li>
+                  {plan.strengths.map((strength, index) => (
+                    <li key={index}>{strength}</li>
                   ))}
                 </ul>
               </section>
             )}
 
             <section className="mt-4 space-y-3">
-              {plan.priorities.slice(0, 3).map((p, i) => (
+              {plan.actions.slice(0, 3).map((action, index) => (
                 <article
-                  key={i}
+                  key={index}
                   className="rounded-xl border border-border bg-surface p-5"
                 >
-                  <h3 className="font-semibold text-primary">{p.title}</h3>
-                  <p className="mt-1 text-sm text-muted-text">{p.why}</p>
-                  <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-text">
-                    {p.steps.map((s, j) => (
-                      <li key={j}>{s}</li>
-                    ))}
-                  </ol>
+                  <h2 className="font-semibold text-primary">
+                    {index + 1}. {action.title}
+                  </h2>
+                  <p className="mt-2 text-sm text-text">{action.description}</p>
                 </article>
               ))}
             </section>
 
-            {plan.reflectionPrompts.length > 0 && (
+            {plan.selfCare.length > 0 && (
+              <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
+                  Perawatan diri
+                </h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
+                  {plan.selfCare.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {plan.reflectionQuestions.length > 0 && (
               <section className="mt-4 rounded-xl border border-border bg-surface p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
                   Pertanyaan refleksi (opsional)
                 </h2>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
-                  {plan.reflectionPrompts.map((q, i) => (
-                    <li key={i}>{q}</li>
+                  {plan.reflectionQuestions.map((question, index) => (
+                    <li key={index}>{question}</li>
                   ))}
                 </ul>
               </section>
@@ -239,12 +240,7 @@ export default function ActionPlanPage() {
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-text">
                   Dukungan profesional
                 </h2>
-                <p className="mt-2 text-text">
-                  {plan.professionalSupport.suggestion}
-                </p>
-                <p className="mt-1 text-sm text-muted-text">
-                  {plan.professionalSupport.reason}
-                </p>
+                <p className="mt-2 text-text">{plan.professionalSupport}</p>
               </section>
             )}
 
