@@ -1,16 +1,27 @@
 /**
- * Pure search helpers for the education catalogue.
+ * Pure search helpers for the education catalogue (PRD.md §16 S2/S3).
  *
- * The catalogue is small today but grows over time (PRD.md §16 S2/S3), so the
+ * The catalogue is small today but grows over time, so the
  * matching logic lives here, separate from the React component, and is covered
  * by unit tests.
  */
 
 export type SearchableTopic = {
+  slug: string;
   title: string;
   summary: string;
   keywords?: readonly string[];
 };
+
+/** Daftar lengkap topik edukasi yang tersedia di search. */
+export const EDUCATION_CATEGORIES = [
+  { slug: "stres", title: "Pengelolaan Stres", summary: "Materi tentang stres dan teknik pengelolanya.", keywords: ["stres", "anxiety", "pressure"] },
+  { slug: "tidur", title: "Higiene Tidur", summary: "Materi tentang tidur yang sehat.", keywords: ["tidur", "insomnia", "mandi tidur", "pola"] },
+  { slug: "emosi", title: "Mengenali Emosi", summary: "Materi tentang pengenalan dan pengelolaan emosi.", keywords: ["emosi", "mood", "feeling"] },
+  { slug: "relasi", title: "Berkembang Relasi", summary: "Materi tentang hubungan dengan orang lain.", keywords: ["relasi", "batasan", "sosial"] },
+  { slug: "mencari-bantuan", title: "Mencari Bantuan", summary: "Materi tentang sumber daya bantuan profesional.", keywords: ["mencari bantuan", "psikolog", "profesi"] },
+  { slug: "kebiasaan-sehat", title: "Kebiasaan Sehat", summary: "Materi tentang kebiasaan dan rutinitas sehat.", keywords: ["kebiasaan", "self-care", "rutein"] },
+];
 
 /**
  * Lowercases, strips diacritics, and reduces punctuation to single spaces so

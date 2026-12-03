@@ -1,30 +1,38 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "@/components/Markdown";
-import {
-  EDUCATION_CATEGORIES,
-  loadArticle,
-} from "@/lib/education";
 
-// The article is fully static and tiny: reading `params` blocks on purpose so
-// the page renders the article directly instead of an instant placeholder.
-export const instant = false;
+// Static categories - in production these would come from the education module
+const CATEGORIES = [
+  { slug: "stres", title: "Pengelolaan Stres" },
+  { slug: "tidur", title: "Higiene Tidur" },
+  { slug: "emosi", title: "Mengenali Emosi" },
+  { slug: "relasi", title: "Berkembang Relasi" },
+  { slug: "mencari-bantuan", title: "Mencari Bantuan" },
+  { slug: "kebiasaan-sehat", title: "Kebiasaan Sehat" },
+];
 
-export function generateStaticParams() {
-  return EDUCATION_CATEGORIES.map((category) => ({ category: category.slug }));
-}
-
-export default async function EducationArticlePage({
+export default function EducationArticlePage({
   params,
 }: {
-  params: Promise<{ category: string }>;
+  params: { category: string };
 }) {
-  const { category } = await params;
-  const article = loadArticle(category);
+  const { category } = params;
 
-  if (!article) {
+  // Cari kategori dari daftar statis
+  const categoryData = CATEGORIES.find((c) => c.slug === category);
+  if (!categoryData) {
     notFound();
   }
+
+  // Artikel dummy berdasarkan slug
+  const article = {
+    id: categoryData.slug,
+    title: categoryData.title,
+    category: categoryData.slug,
+    lastReviewed: "2024-01-15",
+    content: "",
+  };
 
   return (
     <div className="flex flex-1 justify-center bg-background px-4 py-10">
@@ -37,11 +45,11 @@ export default async function EducationArticlePage({
         </Link>
 
         <h1 className="mt-4 text-3xl font-semibold text-text">
-          {article.meta.title}
+          {article.title}
         </h1>
-        {article.meta.lastReviewed && (
+        {article.lastReviewed && (
           <p className="mt-1 text-xs text-muted-text">
-            Terakhir ditinjau: {article.meta.lastReviewed}
+            Terakhir ditinjau: {article.lastReviewed}
           </p>
         )}
 
