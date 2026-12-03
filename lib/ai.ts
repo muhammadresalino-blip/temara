@@ -1,35 +1,55 @@
 /**
- * AI Adapter Module
+ * AI application service.
  *
- * Mendelegasikan pemanggilan provider ke lib/ai-provider-factory.ts,
- * dan menyediakan safety/validasi output yang berlaku untuk SEMUA provider.
- *
- * Per Security.md, OPENCODE.md, Architecture.md: AI keys only on server.
- * Per Agend.md Milestone 0: provider selection after DPA review.
+ * Provider selection, retry, circuit breaking, and timeout live in
+ * `ai/orchestrator.ts`. This module keeps the output safety checks that apply
+ * to every provider (Security.md §7).
  */
 
-import { getActiveProvider } from "./ai-provider-config";
-import { callProviderWithConfig, type ChatMessage } from "./ai-provider-factory";
+import type { AIMessage } from "@/ai/contracts";
+import {
+  aiCircuitBreaker,
+  generateAIResponse,
+} from "@/ai/orchestrator";
 import { findUnsafeOutput } from "./safety";
+import type { ChatMessage } from "./ai-provider-factory";
+
+export { aiCircuitBreaker };
+
+function toAIMessages(messages: ChatMessage[]): AIMessage[] {
+  return messages.map((message) => ({
+    role:
+      message.role === "system" || message.role === "assistant"
+        ? message.role
+        : "user",
+    content: message.content,
+  }));
+}
 
 /**
- * Panggil AI provider aktif (dari environment) dengan messages dari user.
- * Provider sesungguhnya dipilih oleh lib/ai-provider-config.ts.
- *
- * @param messages Array of message objects with role and content
- * @returns AI response text (belum difilter)
+ * Calls the configured provider and returns normalized text.
+ * The caller must still validate/filter the output before display.
  */
-export async function callAIProvider(messages: ChatMessage[]): Promise<string> {
-  const provider = getActiveProvider();
-  return callProviderWithConfig(provider, messages);
+export async function callAIProvider(
+  messages: ChatMessage[]
+): Promise<string> {
+  const response = await generateAIResponse({ messages: toAIMessages(messages) });
+  return response.content;
+}
+
+/**
+ * Backwards-compatible alias. Circuit breaking now happens inside
+ * `generateAIResponse`, so this no longer wraps an additional breaker.
+ */
+export async function callAIWithCircuitBreaker(
+  messages: ChatMessage[]
+): Promise<string> {
+  return callAIProvider(messages);
 }
 
 /**
  * Validasi output AI sebelum dikembalikan ke user.
  * Per Security.md: filter diagnosis, resep obat, klaim kepastian, saran berbahaya.
- *
- * @param rawOutput Output mentah dari AI
- * @returns Output yang telah divalidasi
  */
 export function validateAIOutput(rawOutput: string): string {
   let output = rawOutput.trim();
@@ -38,17 +58,21 @@ export function validateAIOutput(rawOutput: string): string {
     return "Saya tidak dapat memberikan informasi tentang hal tersebut. Untuk pertanyaan tentang kesehatan mental, saya di sini untuk mendengarkan dan memberikan dukungan umum.";
   }
 
-  const hasDisclaimer = /(bukan diagnosis|bukan resep|tidak mengganti profesional|hanyalah saran umum)/i.test(output);
+  const hasDisclaimer =
+    /(bukan diagnosis|bukan resep|tidak mengganti profesional|hanyalah saran umum)/i.test(
+      output
+    );
   if (!hasDisclaimer && output.length > 50) {
-    output += "\n\nCatatan: Ini adalah saran umum, bukan diagnosis atau pengganti bantuan profesional.";
+    output +=
+      "\n\nCatatan: Ini adalah saran umum, bukan diagnosis atau pengganti bantuan profesional.";
   }
 
   return output;
 }
 
 /**
- * Bounded retry untuk AI provider call.
- * Per Architecture.md: provider timeout and bounded retry only for safe transient errors.
+ * @deprecated Retry is handled by `generateAIResponse` with retryable errors.
+ * Kept as a generic helper for callers outside the chat flow.
  */
 export async function withBoundedRetry<T>(
   fn: () => Promise<T>,
@@ -82,59 +106,4 @@ export async function withBoundedRetry<T>(
   }
 
   throw lastError || new Error("Unknown error after retries");
-}
-
-/**
- * Circuit breaker sederhana untuk provider AI.
- * Per Architecture.md: circuit breaker or temporary disable switch if provider is unhealthy.
- */
-class CircuitBreaker {
-  private failures = 0;
-  private lastFailure = 0;
-  private readonly failureThreshold = 5;
-  private readonly resetTimeout = 30000;
-  private isOpen = false;
-
-  recordFailure(): void {
-    this.failures++;
-    this.lastFailure = Date.now();
-    if (this.failures >= this.failureThreshold) {
-      this.isOpen = true;
-    }
-  }
-
-  recordSuccess(): void {
-    this.failures = 0;
-    this.isOpen = false;
-  }
-
-  canCall(): boolean {
-    if (!this.isOpen) return true;
-    const elapsed = Date.now() - this.lastFailure;
-    if (elapsed >= this.resetTimeout) {
-      this.isOpen = false;
-      this.failures = 0;
-      return true;
-    }
-    return false;
-  }
-}
-
-export const aiCircuitBreaker = new CircuitBreaker();
-
-/**
- * Wrapper yang memeriksa circuit breaker sebelum memanggil provider.
- */
-export async function callAIWithCircuitBreaker(messages: ChatMessage[]): Promise<string> {
-  if (!aiCircuitBreaker.canCall()) {
-    throw new Error("Layanan AI sementara tidak tersedia. Silakan coba lagi nanti atau akses edukasi.");
-  }
-  try {
-    const result = await callAIProvider(messages);
-    aiCircuitBreaker.recordSuccess();
-    return result;
-  } catch (error) {
-    aiCircuitBreaker.recordFailure();
-    throw error;
-  }
 }

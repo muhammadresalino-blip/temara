@@ -96,9 +96,10 @@ npm run test:watch # Vitest mode watch
 3. **Output filtering** berlaku untuk semua provider: klaim diagnosis, resep,
    instruksi menyakiti diri, dan klaim kepastian diganti dengan pesan aman.
 4. **Validasi input** dengan Zod, batas panjang pesan, dan rate limit
-   (60 detik / 10 permintaan per IP+sesi).
-5. **Provider terisolasi di server** (`lib/ai-provider-*`), dengan timeout,
-   retry terbatas, dan circuit breaker.
+   (60 detik / 20 permintaan per IP+sesi).
+5. **Provider terisolasi di server** (`ai/contracts.ts`, `ai/providers/`,
+   `ai/registry.ts`, `ai/orchestrator.ts`), dengan timeout, retry terbatas,
+   circuit breaker, dan health check tanpa panggilan vendor.
 6. **Header keamanan** di `next.config.ts`: CSP, HSTS (produksi),
    `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
    `Permissions-Policy`.

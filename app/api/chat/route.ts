@@ -18,7 +18,6 @@ import { getConfig } from "@/infrastructure/config/env";
 import {
   validateAIOutput,
   callAIWithCircuitBreaker,
-  withBoundedRetry,
 } from "@/lib/ai";
 import { detectCrisis, filterAIOutput, buildCrisisReply } from "@/lib/safety";
 import { chatRequestSchema } from "@/schemas/chat.schema";
@@ -101,7 +100,7 @@ export async function POST(request: Request) {
 
   let aiResponse: string;
   try {
-    aiResponse = await withBoundedRetry(() => callAIWithCircuitBreaker(context));
+    aiResponse = await callAIWithCircuitBreaker(context);
   } catch {
     // Generic message; never echo provider internals or prompts.
     return jsonError(

@@ -1,13 +1,24 @@
 # Implementation Plan — Temara
 
-Status: **MENUNGGU PERSETUJUAN**
+Status: **DISETUJUI — SEDANG DILAKSANAKAN**
 Tanggal audit: 3 Desember 2026
-Basis kode: `a8980ec` (`main` = `origin/main`)
+Basis kode audit: `a8980ec`
 Cakupan: audit codebase terhadap README, PRD, Security, Architecture, API,
 Business Flow, Design, OpenCode, dan Agend.
 
 > Dokumen ini tidak mengubah kode aplikasi. Isinya adalah hasil audit, daftar
 > keputusan yang belum ditentukan, dan usulan urutan pekerjaan.
+
+## Status pelaksanaan
+
+| Fase | Status | Commit |
+| --- | --- | --- |
+| F0 — Dokumentasi, keputusan, konten krisis | Selesai | `bb76bc6` |
+| F1 — Config, error envelope, kerangka modul | Selesai | `1cd9520` |
+| F2 — Sesi: store, cookie, credential | Selesai | `2cfba04` |
+| F3 — Arsitektur provider AI | Selesai | `80cc434` |
+| F4 — Guided Consultation Engine | Berikutnya | — |
+| F5–F10 | Belum dimulai | — |
 
 ---
 
