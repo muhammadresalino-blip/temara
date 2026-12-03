@@ -10,11 +10,13 @@ export {
   createSession,
   deleteSession,
   generateSessionId,
+  getConsultationContext,
   getMessages,
   getSessionStore,
   isCrisis,
   markCrisis,
   refreshSession,
+  updateConsultationContext,
   validateSession,
 } from "@/modules/session/service";
 

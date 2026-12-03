@@ -96,6 +96,30 @@ describe("OpenAIProvider", () => {
     });
   });
 
+  it("honours a stage-specific system prompt without dropping safety", async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({
+        choices: [{ message: { content: "Baik." }, finish_reason: "stop" }],
+      })
+    );
+
+    const provider = new OpenAIProvider({
+      config: configFor("openai"),
+      apiKey: "secret-key",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await provider.generateResponse({
+      messages: [{ role: "user", content: "halo" }],
+      systemPrompt: `${SAFE_SYSTEM_PROMPT}\n\nTahap: understanding.`,
+    });
+
+    const body = requestBody(fetchImpl);
+    const messages = body.messages as Array<{ role: string; content: string }>;
+    expect(messages[0]?.content).toContain(SAFE_SYSTEM_PROMPT);
+    expect(messages[0]?.content).toContain("Tahap: understanding.");
+  });
+
   it("does not call the network without a key", async () => {
     const fetchImpl = vi.fn();
     const provider = new OpenAIProvider({

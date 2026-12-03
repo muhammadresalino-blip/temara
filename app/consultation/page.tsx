@@ -15,6 +15,16 @@ type CrisisResource = {
 
 const MAX_MESSAGE_CHARS = 4000;
 
+const STAGE_LABELS: Record<string, string> = {
+  opening: "Memulai",
+  understanding: "Mengenal ceritamu",
+  exploration: "Menggali bersama",
+  reflection: "Merenungkan",
+  recommendation: "Langkah awal",
+  action_plan: "Menyusun langkah",
+  closing: "Menutup",
+};
+
 export default function ConsultationPage() {
   const router = useRouter();
   const [consented, setConsented] = useState(false);
@@ -27,6 +37,7 @@ export default function ConsultationPage() {
   const [crisis, setCrisis] = useState(false);
   const [resources, setResources] = useState<CrisisResource[]>([]);
   const [expired, setExpired] = useState(false);
+  const [stage, setStage] = useState<string>("opening");
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -42,11 +53,13 @@ export default function ConsultationPage() {
     setStarting(true);
     setError(null);
     try {
-      const response = await fetch("/api/sessions", {
+      const response = await fetch("/api/v1/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ privacyNoticeAccepted: true }),
       });
+
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         setError(
@@ -55,6 +68,19 @@ export default function ConsultationPage() {
         return;
       }
 
+      const opening =
+        typeof data?.openingMessage === "string" && data.openingMessage.trim()
+          ? data.openingMessage
+          : null;
+
+      setMessages(
+        opening ? [{ role: "assistant", content: opening }] : []
+      );
+      setStage(
+        typeof data?.consultationStage === "string"
+          ? data.consultationStage
+          : "opening"
+      );
       setConsented(true);
       setExpired(false);
       requestAnimationFrame(() => inputRef.current?.focus());
@@ -76,7 +102,7 @@ export default function ConsultationPage() {
     setError(null);
 
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch("/api/v1/consultations/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text }),
@@ -97,15 +123,19 @@ export default function ConsultationPage() {
         return;
       }
 
-      if (data?.state === "CRISIS") {
+      if (data?.safety?.status === "crisis") {
         setCrisis(true);
         setResources(Array.isArray(data.resources) ? data.resources : []);
       }
 
-      if (typeof data?.reply === "string" && data.reply.trim()) {
+      if (typeof data?.consultation?.stage === "string") {
+        setStage(data.consultation.stage);
+      }
+
+      if (typeof data?.message === "string" && data.message.trim()) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: data.reply },
+          { role: "assistant", content: data.message },
         ]);
       }
     } catch {
@@ -164,7 +194,7 @@ export default function ConsultationPage() {
 
   async function endSession() {
     try {
-      await fetch("/api/sessions", {
+      await fetch("/api/v1/sessions/current", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -179,6 +209,7 @@ export default function ConsultationPage() {
       setCrisis(false);
       setResources([]);
       setExpired(false);
+      setStage("opening");
     }
   }
 
@@ -272,9 +303,15 @@ export default function ConsultationPage() {
         {consented && (
           <section className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-text">
-                Sesi aktif · otomatis berakhir setelah 30 menit tidak aktif
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-text">
+                <p>Sesi aktif · otomatis berakhir setelah 30 menit tidak aktif</p>
+                <span
+                  aria-live="polite"
+                  className="rounded-full border border-border bg-accent-soft px-2.5 py-0.5 font-medium text-primary"
+                >
+                  Tahap: {STAGE_LABELS[stage] ?? "Menemani"}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={endSession}
@@ -409,7 +446,11 @@ export default function ConsultationPage() {
                 <button
                   type="button"
                   onClick={createPlan}
-                  disabled={planLoading || crisis || messages.length === 0}
+                  disabled={
+                    planLoading ||
+                    crisis ||
+                    !messages.some((message) => message.role === "user")
+                  }
                   className="flex-1 rounded-lg border border-primary px-5 py-3 font-medium text-primary hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {planLoading ? "Menyusun..." : "Buat ringkasan langkah"}

@@ -3,6 +3,7 @@ import {
   cleanupExpiredSessions,
   createSession,
   deleteSession,
+  getConsultationContext,
   validateSession,
 } from "@/lib/session";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
@@ -13,6 +14,7 @@ import {
   readJsonBody,
 } from "@/lib/http";
 import { clearSessionCookie, setSessionCookie } from "@/lib/session-cookie";
+import { OPENING_MESSAGE } from "@/modules/consultation/types";
 
 /**
  * Session routes. The credential travels only in the HttpOnly cookie, never in
@@ -63,6 +65,9 @@ export async function POST(request: Request) {
       status: "active",
       expiresAt: session.expiresAt,
     },
+    consultationStage: "opening",
+    // Server-owned opening copy; the client does not hardcode it.
+    openingMessage: OPENING_MESSAGE,
   });
 
   // Absolute lifetime: the cookie must survive idle refreshes.
@@ -91,8 +96,13 @@ export async function GET(request: Request) {
     );
   }
 
+  const context = await getConsultationContext(
+    getSessionId(request) ?? ""
+  );
+
   return NextResponse.json({
     status: "active",
+    consultationStage: context?.stage ?? "opening",
     expiresAt: new Date(validated.sessionData.absoluteExpiresAt).toISOString(),
     timeRemaining: validated.timeRemaining,
   });

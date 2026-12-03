@@ -31,9 +31,13 @@ function toAIMessages(messages: ChatMessage[]): AIMessage[] {
  * The caller must still validate/filter the output before display.
  */
 export async function callAIProvider(
-  messages: ChatMessage[]
+  messages: ChatMessage[],
+  options: { systemPrompt?: string } = {}
 ): Promise<string> {
-  const response = await generateAIResponse({ messages: toAIMessages(messages) });
+  const response = await generateAIResponse({
+    messages: toAIMessages(messages),
+    systemPrompt: options.systemPrompt,
+  });
   return response.content;
 }
 
@@ -42,9 +46,10 @@ export async function callAIProvider(
  * `generateAIResponse`, so this no longer wraps an additional breaker.
  */
 export async function callAIWithCircuitBreaker(
-  messages: ChatMessage[]
+  messages: ChatMessage[],
+  options: { systemPrompt?: string } = {}
 ): Promise<string> {
-  return callAIProvider(messages);
+  return callAIProvider(messages, options);
 }
 
 /**

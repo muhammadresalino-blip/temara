@@ -14,6 +14,12 @@ export interface AIMessage {
 
 export interface AIRequest {
   messages: AIMessage[];
+  /**
+   * Stage-specific instruction appended after the safe system prompt.
+   * It may add structure (for example, ask one question) but must never
+   * remove the safety rules.
+   */
+  systemPrompt?: string;
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;

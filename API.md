@@ -35,7 +35,9 @@ Response:
   "session": {
     "status": "active",
     "expiresAt": "2026-12-03T08:00:00.000Z"
-  }
+  },
+  "consultationStage": "opening",
+  "openingMessage": "Selamat datang di Temara. Kamu bisa mulai dengan menceritakan apa yang sedang kamu rasakan."
 }
 ```
 

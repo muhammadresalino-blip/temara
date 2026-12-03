@@ -1,0 +1,82 @@
+/**
+ * Guided consultation domain types (Business_Flow.md §2-3, API.md §5-6).
+ *
+ * The stage is a soft guide, not a forced sequence. Crisis always wins.
+ */
+
+export type ConsultationStage =
+  | "opening"
+  | "understanding"
+  | "exploration"
+  | "reflection"
+  | "recommendation"
+  | "action_plan"
+  | "closing";
+
+export type ConsultationNextAction =
+  | "ask_open_question"
+  | "ask_follow_up"
+  | "reflect"
+  | "offer_recommendation"
+  | "offer_action_plan"
+  | "close"
+  | "crisis";
+
+export type ConsultationSafetyStatus = "normal" | "crisis";
+
+export interface ConsultationContext {
+  stage: ConsultationStage;
+  /** Neutral paraphrase used in the reflection stage. */
+  summary: string;
+  exploredTopics: string[];
+  lastQuestion: string | null;
+  /** Bounded history so a question is never repeated verbatim. */
+  askedQuestions: string[];
+  safetyStatus: ConsultationSafetyStatus;
+  /** Number of user turns processed in this session. */
+  userTurnCount: number;
+  /** Prevents the reflection stage from looping after a correction. */
+  reflectionRounds: number;
+}
+
+export const OPENING_MESSAGE =
+  "Selamat datang di Temara. Kamu bisa mulai dengan menceritakan apa yang sedang kamu rasakan. Tidak perlu menyusun ceritamu dengan sempurna.";
+
+export const INITIAL_CONSULTATION_CONTEXT: ConsultationContext = {
+  stage: "opening",
+  summary: "",
+  exploredTopics: [],
+  lastQuestion: null,
+  askedQuestions: [],
+  safetyStatus: "normal",
+  userTurnCount: 0,
+  reflectionRounds: 0,
+};
+
+export function createInitialConsultationContext(): ConsultationContext {
+  return {
+    ...INITIAL_CONSULTATION_CONTEXT,
+    exploredTopics: [],
+    askedQuestions: [],
+  };
+}
+
+/** Public shape returned by the API; never exposes internal summaries. */
+export interface ConsultationTurn {
+  stage: ConsultationStage;
+  nextAction: ConsultationNextAction;
+  isComplete: boolean;
+  safetyStatus: ConsultationSafetyStatus;
+}
+
+export function toConsultationTurn(
+  context: ConsultationContext,
+  nextAction: ConsultationNextAction
+): ConsultationTurn {
+  return {
+    stage: context.stage,
+    nextAction,
+    isComplete: context.stage === "closing",
+    safetyStatus: context.safetyStatus,
+  };
+}

@@ -59,7 +59,7 @@ export class AnthropicProvider implements AIProvider {
       {
         model: config.model,
         max_tokens: request.maxTokens ?? config.maxTokens,
-        system: SAFE_SYSTEM_PROMPT,
+        system: request.systemPrompt ?? SAFE_SYSTEM_PROMPT,
         messages,
       }
     )) as AnthropicPayload;

@@ -5,6 +5,11 @@ function cloneSession(session: AnonymousSession): AnonymousSession {
   return {
     ...session,
     messages: session.messages.map((message) => ({ ...message })),
+    consultation: {
+      ...session.consultation,
+      exploredTopics: [...session.consultation.exploredTopics],
+      askedQuestions: [...session.consultation.askedQuestions],
+    },
   };
 }
 

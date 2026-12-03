@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { getConfig } from "@/infrastructure/config/env";
+import {
+  createInitialConsultationContext,
+  type ConsultationContext,
+} from "@/modules/consultation/types";
 import { MemorySessionStore } from "./memory-store";
 import type {
   AnonymousSession,
@@ -56,6 +60,7 @@ export async function createSession(): Promise<{
     absoluteExpiresAt: now + config.sessionMaxTtlMs,
     crisis: false,
     messages: [],
+    consultation: createInitialConsultationContext(),
   };
 
   await store.create(session, config.sessionMaxTtlSeconds);
@@ -163,12 +168,53 @@ export async function getMessages(
   return session ? session.messages.map((message) => ({ ...message })) : [];
 }
 
+/** Returns a defensive copy of the guided-consultation state. */
+export async function getConsultationContext(
+  sessionId: string
+): Promise<ConsultationContext | null> {
+  const session = await store.get(sessionId);
+  if (!session) return null;
+
+  const context = session.consultation ?? createInitialConsultationContext();
+  return {
+    ...context,
+    exploredTopics: [...context.exploredTopics],
+    askedQuestions: [...context.askedQuestions],
+  };
+}
+
+export async function updateConsultationContext(
+  sessionId: string,
+  context: ConsultationContext
+): Promise<void> {
+  const session = await store.get(sessionId);
+  if (!session) return;
+
+  session.consultation = {
+    ...context,
+    exploredTopics: [...context.exploredTopics],
+    askedQuestions: [...context.askedQuestions],
+  };
+
+  await store.update(
+    sessionId,
+    session,
+    remainingTtlSeconds(session.absoluteExpiresAt, Date.now())
+  );
+}
+
 /** Once crisis is active it stays active for the rest of the session. */
 export async function markCrisis(sessionId: string): Promise<void> {
   const session = await store.get(sessionId);
   if (!session) return;
 
   session.crisis = true;
+  const context = session.consultation ?? createInitialConsultationContext();
+  session.consultation = {
+    ...context,
+    safetyStatus: "crisis",
+  };
+
   await store.update(
     sessionId,
     session,

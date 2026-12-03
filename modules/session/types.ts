@@ -3,6 +3,8 @@
  * See Architecture.md §10 and Security.md §3.
  */
 
+import type { ConsultationContext } from "@/modules/consultation/types";
+
 export type StoredMessage = {
   role: "user" | "assistant";
   content: string;
@@ -17,6 +19,8 @@ export interface AnonymousSession {
   /** Once true, stays true for the rest of the session. */
   crisis: boolean;
   messages: StoredMessage[];
+  /** Soft guided-consultation state; never contains the raw transcript. */
+  consultation: ConsultationContext;
 }
 
 export interface SessionTimeRemaining {

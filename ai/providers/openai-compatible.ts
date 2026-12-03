@@ -51,6 +51,7 @@ export class OpenAICompatibleProvider implements AIProvider {
 
   async generateResponse(request: AIRequest): Promise<AIResponse> {
     const { config, apiKey, fetchImpl } = this.options;
+    const systemPrompt = request.systemPrompt ?? SAFE_SYSTEM_PROMPT;
 
     const messages = request.messages.map((message) => ({
       role: message.role,
@@ -62,11 +63,11 @@ export class OpenAICompatibleProvider implements AIProvider {
           index === 0 && message.role === "user"
             ? {
                 role: "user",
-                content: `${SAFE_SYSTEM_PROMPT}\n\n${message.content}`,
+                content: `${systemPrompt}\n\n${message.content}`,
               }
             : message
         )
-      : [{ role: "system", content: SAFE_SYSTEM_PROMPT }, ...messages];
+      : [{ role: "system", content: systemPrompt }, ...messages];
 
     const data = (await postProviderJson(
       {

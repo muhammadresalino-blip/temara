@@ -81,11 +81,13 @@ npm run test:watch # Vitest mode watch
 | `/education/[category]` | static | Artikel Markdown; slug divalidasi di `proxy.ts`. |
 | `/privacy` | static | Pemberitahuan privasi dan keselamatan. |
 | `POST /api/v1/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`); credential hanya di cookie. Alias lama: `POST /api/sessions`. |
-| `GET /api/v1/sessions/current` | API | Status sesi dari cookie. Alias lama: `GET /api/sessions`. |
+| `GET /api/v1/sessions/current` | API | Status sesi dan tahap konsultasi dari cookie. Alias lama: `GET /api/sessions`. |
 | `DELETE /api/v1/sessions/current` | API | Mengakhiri sesi dan menghapus cookie. Alias lama: `DELETE /api/sessions`. |
-| `POST /api/chat` | API | Pesan → deteksi krisis → provider → filter output. Alias v1 menyusul Fase 4. |
-| `POST /api/action-plan` | API | Action Plan maksimum 3 prioritas; ditekan saat krisis. |
-| `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. |
+| `POST /api/v1/consultations/messages` | API | Pesan → krisis → tahap adaptif → provider → filter output; satu pertanyaan utama. |
+| `POST /api/v1/consultations/continue` | API | Maju satu tahap bila konteks mencukupi; tidak memaksa lompat tahap. |
+| `POST /api/chat` | API | Alias lama untuk `/api/v1/consultations/messages` (bentuk respons lama). |
+| `POST /api/action-plan` | API | Action Plan maksimum 3 prioritas; ditekan saat krisis. Alias v1 menyusul Fase 6. |
+| `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. Alias: `GET /api/v1/health`. |
 
 ## Arsitektur keamanan
 
@@ -100,7 +102,10 @@ npm run test:watch # Vitest mode watch
 5. **Provider terisolasi di server** (`ai/contracts.ts`, `ai/providers/`,
    `ai/registry.ts`, `ai/orchestrator.ts`), dengan timeout, retry terbatas,
    circuit breaker, dan health check tanpa panggilan vendor.
-6. **Header keamanan** di `next.config.ts`: CSP, HSTS (produksi),
+6. **Alur konsultasi terpandu** (`modules/consultation/`) bersifat adaptif:
+   pengguna boleh minta saran langsung, mengoreksi ringkasan, atau berhenti.
+   Satu pertanyaan utama per respons dan pertanyaan yang sama tidak diulang.
+7. **Header keamanan** di `next.config.ts`: CSP, HSTS (produksi),
    `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
    `Permissions-Policy`.
 
