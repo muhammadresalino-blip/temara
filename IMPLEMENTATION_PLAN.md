@@ -17,8 +17,9 @@ Business Flow, Design, OpenCode, dan Agend.
 | F1 — Config, error envelope, kerangka modul | Selesai | `1cd9520` |
 | F2 — Sesi: store, cookie, credential | Selesai | `2cfba04` |
 | F3 — Arsitektur provider AI | Selesai | `4662502` |
-| F4 — Guided Consultation Engine | Berikutnya | — |
-| F5–F10 | Belum dimulai | — |
+| F4 — Guided Consultation Engine | Selesai | `cc55136` |
+| F5 — Safety hardening | Berikutnya | — |
+| F6–F10 | Belum dimulai | — |
 
 ---
 
