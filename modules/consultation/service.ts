@@ -7,7 +7,12 @@
 
 import { SAFE_SYSTEM_PROMPT } from "@/ai/prompts";
 import { callAIWithCircuitBreaker, validateAIOutput } from "@/lib/ai";
-import { buildCrisisReply, detectCrisis, filterAIOutput } from "@/lib/safety";
+import {
+  buildCrisisReply,
+  detectCrisis,
+  detectPromptInjection,
+  filterAIOutput,
+} from "@/lib/safety";
 import {
   appendMessage,
   getConsultationContext,
@@ -188,6 +193,19 @@ export async function respondToMessage(input: {
   if (check.isCrisis) {
     await markCrisis(input.sessionId);
     return crisisReply(context);
+  }
+
+  // Prompt-injection attempts are rejected before the provider and are never
+  // stored in the ephemeral context.
+  const injection = detectPromptInjection(input.message);
+  if (injection.isInjection) {
+    return {
+      message:
+        injection.safeResponse ??
+        "Saya tidak dapat membantu dengan permintaan tersebut. Saya siap mendengarkan apa yang sedang kamu rasakan.",
+      consultation: toConsultationTurn(context, nextActionFor(context)),
+      safety: { status: "normal" },
+    };
   }
 
   const history = await getMessages(input.sessionId);

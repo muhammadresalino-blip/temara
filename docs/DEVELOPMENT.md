@@ -91,10 +91,12 @@ npm run test:watch # Vitest mode watch
 
 ## Arsitektur keamanan
 
-1. **Deteksi krisis deterministik** (`lib/safety.ts`) berjalan sebelum provider
+1. **Deteksi krisis deterministik** (`modules/safety/`, re-export di
+   `lib/safety.ts`) berjalan sebelum provider
    dipanggil. Mencakup bahasa Indonesia formal, slang, typo, dan frasa ambigu.
    Status krisis bersifat *sticky* untuk sisa sesi.
-2. **Prompt injection** dideteksi dan dijawab dengan penolakan aman.
+2. **Prompt injection** ditolak sebelum provider dan tidak masuk ke konteks
+   sesi.
 3. **Output filtering** berlaku untuk semua provider: klaim diagnosis, resep,
    instruksi menyakiti diri, dan klaim kepastian diganti dengan pesan aman.
 4. **Validasi input** dengan Zod, batas panjang pesan, dan rate limit
