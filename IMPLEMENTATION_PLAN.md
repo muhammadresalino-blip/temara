@@ -18,8 +18,9 @@ Business Flow, Design, OpenCode, dan Agend.
 | F2 — Sesi: store, cookie, credential | Selesai | `2cfba04` |
 | F3 — Arsitektur provider AI | Selesai | `4662502` |
 | F4 — Guided Consultation Engine | Selesai | `cc55136` |
-| F5 — Safety hardening | Berikutnya | — |
-| F6–F10 | Belum dimulai | — |
+| F5 — Safety hardening | Selesai | `bf40ea2` |
+| F6 — Action Plan sesuai kontrak | Berikutnya | — |
+| F7–F10 | Belum dimulai | — |
 
 ---
 
