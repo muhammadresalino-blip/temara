@@ -15,6 +15,8 @@
  * - Do not persist to durable database, backups, or analytics
  */
 
+import { getConfig } from "@/infrastructure/config/env";
+
 type StoredMessage = { role: "user" | "assistant"; content: string };
 
 type SessionData = {
@@ -32,9 +34,7 @@ const MAX_CONTEXT_MESSAGES = 20;
 // For production, use Redis with TTL and encryption-in-transit
 const sessions = new Map<string, SessionData>();
 
-// Session TTL constants (per Agend.md, Architecture.md, Security.md)
-const SESSION_IDLE_TTL_MS = 30 * 60 * 1000; // 30 minutes idle
-const SESSION_ABSOLUTE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours absolute
+// TTL values come from infrastructure/config/env.ts (Security.md §3).
 
 /**
  * Generate a cryptographically random opaque session ID.
@@ -56,10 +56,11 @@ export function createSession(): {
   expiresInSeconds: number;
   absoluteExpiresInSeconds: number;
 } {
+  const config = getConfig();
   const now = Date.now();
   const sessionId = generateSessionId();
   const lastActivityAt = now;
-  const absoluteExpiresAt = now + SESSION_ABSOLUTE_TTL_MS;
+  const absoluteExpiresAt = now + config.sessionMaxTtlMs;
 
   const sessionData: SessionData = {
     createdAt: now,
@@ -73,8 +74,8 @@ export function createSession(): {
 
   return {
     sessionId,
-    expiresInSeconds: SESSION_IDLE_TTL_MS / 1000, // 1800
-    absoluteExpiresInSeconds: SESSION_ABSOLUTE_TTL_MS / 1000, // 7200
+    expiresInSeconds: config.sessionIdleTtlSeconds,
+    absoluteExpiresInSeconds: config.sessionMaxTtlSeconds,
   };
 }
 
@@ -108,6 +109,7 @@ export function validateSession(
   }
 
   const now = Date.now();
+  const idleTtlMs = getConfig().sessionIdleTtlMs;
   const timeSinceLastActivity = now - sessionData.lastActivityAt;
   const timeUntilAbsoluteExpiry = sessionData.absoluteExpiresAt - now;
 
@@ -124,7 +126,7 @@ export function validateSession(
 
   // Idle TTL: a session that has been inactive past the idle window expires,
   // even if the absolute limit has not been reached (Architecture.md §4).
-  if (timeSinceLastActivity > SESSION_IDLE_TTL_MS) {
+  if (timeSinceLastActivity > idleTtlMs) {
     sessions.delete(sessionId);
     return {
       valid: false,
@@ -133,7 +135,7 @@ export function validateSession(
     };
   }
 
-  const idleSecondsRemaining = Math.max(0, (SESSION_IDLE_TTL_MS - timeSinceLastActivity) / 1000);
+  const idleSecondsRemaining = Math.max(0, (idleTtlMs - timeSinceLastActivity) / 1000);
   const absoluteSecondsRemaining = Math.max(0, timeUntilAbsoluteExpiry / 1000);
 
   return {
@@ -157,7 +159,8 @@ export function refreshSession(sessionId: string): boolean {
 
   const now = Date.now();
   // Update last activity, but never exceed absolute expiry
-  const maxLastActivity = sessionData.absoluteExpiresAt - SESSION_IDLE_TTL_MS;
+  const maxLastActivity =
+    sessionData.absoluteExpiresAt - getConfig().sessionIdleTtlMs;
   sessionData.lastActivityAt = Math.min(now, maxLastActivity);
 
   return true;

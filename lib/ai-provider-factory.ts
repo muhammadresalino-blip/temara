@@ -14,7 +14,7 @@
  */
 
 import type { AIProvider, AIProviderConfig } from "./ai-provider-config";
-import { getProviderConfig } from "./ai-provider-config";
+import { getProviderApiKey, getProviderConfig } from "./ai-provider-config";
 
 export type ChatMessage = { role: string; content: string };
 
@@ -70,7 +70,7 @@ async function callOpenAIProvider(
   messages: ChatMessage[],
   config: AIProviderConfig
 ): Promise<string> {
-  const apiKey = process.env.AI_PROVIDER_KEY;
+  const apiKey = getProviderApiKey();
   if (!apiKey) {
     throw new Error("AI provider key tidak dikonfigurasi (server-side).");
   }
@@ -112,7 +112,7 @@ async function callAnthropicProvider(
   messages: ChatMessage[],
   config: AIProviderConfig
 ): Promise<string> {
-  const apiKey = process.env.AI_PROVIDER_KEY;
+  const apiKey = getProviderApiKey();
   if (!apiKey) {
     throw new Error("AI provider key tidak dikonfigurasi (server-side).");
   }
@@ -157,7 +157,7 @@ async function call9RouterProvider(
   messages: ChatMessage[],
   config: AIProviderConfig
 ): Promise<string> {
-  const apiKey = process.env.AI_PROVIDER_KEY;
+  const apiKey = getProviderApiKey();
   if (!apiKey) {
     throw new Error("9router key tidak dikonfigurasi (server-side).");
   }

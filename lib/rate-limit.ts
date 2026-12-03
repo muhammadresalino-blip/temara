@@ -11,9 +11,10 @@
  * - RATE_LIMIT_MAX_REQUESTS=10
  */
 
-// Rate limit config (from DEPLOYMENT.md environment variables)
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 60 seconds
-const RATE_LIMIT_MAX_REQUESTS = 10; // per window
+import { getConfig } from "@/infrastructure/config/env";
+
+// Window and limit are read from infrastructure/config/env.ts per call so
+// tests and deployments can configure them without reloading the module.
 
 // In-memory rate limit store (MVP only)
 // For production, use Redis or equivalent with proper expiration
@@ -49,6 +50,10 @@ export function checkRateLimit(
   remaining: number;
   resetAt: number;
 } {
+  const {
+    rateLimitMax: RATE_LIMIT_MAX_REQUESTS,
+    rateLimitWindowMs: RATE_LIMIT_WINDOW_MS,
+  } = getConfig();
   const key = getRateLimitKey(ip, sessionId);
   const now = Date.now();
 
@@ -107,5 +112,3 @@ export function resetRateLimit(ip: string, sessionId?: string): void {
   const key = getRateLimitKey(ip, sessionId);
   rateLimitStore.delete(key);
 }
-
-export type { RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS };

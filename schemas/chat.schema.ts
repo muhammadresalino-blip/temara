@@ -1,13 +1,20 @@
 import { z } from "zod";
+import { getConfig } from "@/infrastructure/config/env";
 
 /**
  * Runtime schema for chat input (API.md).
- * Length is bounded here and again against MAX_MESSAGE_CHARS in the route.
+ * The maximum comes from MAX_MESSAGE_CHARS in the validated environment.
  */
 
-export const chatRequestSchema = z.object({
-  message: z.string().trim().min(1).max(4000),
-});
+export function createChatRequestSchema(
+  maxChars: number = getConfig().maxMessageChars
+) {
+  return z.object({
+    message: z.string().trim().min(1).max(maxChars),
+  });
+}
+
+export const chatRequestSchema = createChatRequestSchema();
 
 export const sessionRequestSchema = z.object({
   privacyNoticeAccepted: z.literal(true),

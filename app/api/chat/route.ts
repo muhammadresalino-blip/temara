@@ -8,7 +8,13 @@ import {
   isCrisis,
 } from "@/lib/session";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getSessionId, getClientIp } from "@/lib/http";
+import {
+  getSessionId,
+  getClientIp,
+  jsonError,
+  readJsonBody,
+} from "@/lib/http";
+import { getConfig } from "@/infrastructure/config/env";
 import {
   validateAIOutput,
   callAIWithCircuitBreaker,
@@ -29,21 +35,18 @@ import { chatRequestSchema } from "@/schemas/chat.schema";
  */
 export async function POST(request: Request) {
   // 1. Parse + validate request body (no body logging).
-  let json: unknown;
-  try {
-    json = await request.json();
-  } catch {
-    return NextResponse.json(
-      { type: "VALIDATION_ERROR", message: "Body permintaan tidak valid" },
-      { status: 400 }
-    );
+  const body = await readJsonBody(request);
+  if (!body.ok) {
+    return jsonError(request, body.code, body.message, body.status);
   }
 
-  const parsed = chatRequestSchema.safeParse(json);
+  const parsed = chatRequestSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { type: "VALIDATION_ERROR", message: "Pesan wajib berupa teks (1-4000 karakter)" },
-      { status: 400 }
+    return jsonError(
+      request,
+      "INVALID_REQUEST",
+      `Pesan wajib berupa teks (1-${getConfig().maxMessageChars} karakter)`,
+      400
     );
   }
   const { message } = parsed.data;
@@ -52,9 +55,11 @@ export async function POST(request: Request) {
   const sessionId = getSessionId(request);
   const validated = validateSession(sessionId);
   if (!validated.valid || !sessionId) {
-    return NextResponse.json(
-      { type: "SESSION_EXPIRED", message: "Sesi telah berakhir. Silakan mulai sesi baru." },
-      { status: 410 }
+    return jsonError(
+      request,
+      "SESSION_EXPIRED",
+      "Sesi telah berakhir. Silakan mulai sesi baru.",
+      410
     );
   }
 
@@ -62,9 +67,13 @@ export async function POST(request: Request) {
   const ip = getClientIp(request);
   const rate = checkRateLimit(ip, sessionId);
   if (rate.limited) {
-    return NextResponse.json(
-      { type: "RATE_LIMITED", message: "Terlalu banyak pesan, coba lagi dalam beberapa menit." },
-      { status: 429 }
+    const retryAfter = Math.max(1, Math.ceil((rate.resetAt - Date.now()) / 1000));
+    return jsonError(
+      request,
+      "RATE_LIMITED",
+      "Terlalu banyak pesan, coba lagi dalam beberapa menit.",
+      429,
+      { "retry-after": String(retryAfter) }
     );
   }
 
@@ -92,12 +101,11 @@ export async function POST(request: Request) {
     aiResponse = await withBoundedRetry(() => callAIWithCircuitBreaker(context));
   } catch {
     // Generic message; never echo provider internals or prompts.
-    return NextResponse.json(
-      {
-        type: "AI_UNAVAILABLE",
-        message: "Maaf, layanan AI sementara tidak tersedia. Anda tetap dapat mengakses edukasi.",
-      },
-      { status: 503 }
+    return jsonError(
+      request,
+      "AI_PROVIDER_UNAVAILABLE",
+      "Maaf, layanan AI sementara tidak tersedia. Anda tetap dapat mengakses edukasi.",
+      503
     );
   }
 
@@ -109,6 +117,8 @@ export async function POST(request: Request) {
   return NextResponse.json({
     state: "ACTIVE",
     reply: safeReply,
-    remainingIdleSeconds: Math.floor(validated.timeRemaining?.idleSeconds ?? 1800),
+    remainingIdleSeconds: Math.floor(
+      validated.timeRemaining?.idleSeconds ?? getConfig().sessionIdleTtlSeconds
+    ),
   });
 }

@@ -7,7 +7,13 @@ import {
   cleanupExpiredSessions,
 } from "@/lib/session";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
-import { getClientIp, getSessionId } from "@/lib/http";
+import {
+  getClientIp,
+  getSessionId,
+  jsonError,
+  readJsonBody,
+} from "@/lib/http";
+import { getConfig } from "@/infrastructure/config/env";
 
 /**
  * POST /api/sessions
@@ -19,36 +25,32 @@ import { getClientIp, getSessionId } from "@/lib/http";
  * The token is also set as a Secure, HttpOnly, SameSite cookie.
  */
 export async function POST(request: Request) {
-  let body: { privacyNoticeAccepted?: boolean } = {};
-
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { type: "VALIDATION_ERROR", message: "Body permintaan tidak valid" },
-      { status: 400 }
-    );
+  const body = await readJsonBody(request);
+  if (!body.ok) {
+    return jsonError(request, body.code, body.message, body.status);
   }
 
-  if (body.privacyNoticeAccepted !== true) {
-    return NextResponse.json(
-      {
-        type: "CONSENT_REQUIRED",
-        message: "Pemberitahuan privasi harus disetujui sebelum memulai sesi",
-      },
-      { status: 403 }
+  const payload = body.data as { privacyNoticeAccepted?: boolean } | undefined;
+
+  if (payload?.privacyNoticeAccepted !== true) {
+    return jsonError(
+      request,
+      "CONSENT_REQUIRED",
+      "Pemberitahuan privasi harus disetujui sebelum memulai sesi",
+      403
     );
   }
 
   const ip = getClientIp(request);
   const rate = checkRateLimit(ip);
   if (rate.limited) {
-    return NextResponse.json(
-      {
-        type: "RATE_LIMITED",
-        message: "Terlalu banyak permintaan. Coba lagi dalam beberapa menit.",
-      },
-      { status: 429 }
+    const retryAfter = Math.max(1, Math.ceil((rate.resetAt - Date.now()) / 1000));
+    return jsonError(
+      request,
+      "RATE_LIMITED",
+      "Terlalu banyak permintaan. Coba lagi dalam beberapa menit.",
+      429,
+      { "retry-after": String(retryAfter) }
     );
   }
 
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
 
   response.cookies.set("temara_session", session.sessionId, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: getConfig().isProduction,
     sameSite: "strict",
     path: "/",
     maxAge: session.expiresInSeconds,
@@ -84,9 +86,11 @@ export async function GET(request: Request) {
 
   const validated = validateSession(sessionId);
   if (!validated.valid) {
-    return NextResponse.json(
-      { type: "SESSION_EXPIRED", message: "Sesi telah berakhir atau tidak valid" },
-      { status: 410 }
+    return jsonError(
+      request,
+      "SESSION_EXPIRED",
+      "Sesi telah berakhir atau tidak valid",
+      410
     );
   }
 
@@ -101,25 +105,23 @@ export async function GET(request: Request) {
  * Refreshes the idle TTL after valid activity (never beyond absolute expiry).
  */
 export async function PUT(request: Request) {
-  let body: { sessionId?: string } = {};
-  try {
-    body = await request.json();
-  } catch {
-    body = {};
+  const body = await readJsonBody(request);
+  if (!body.ok) {
+    return jsonError(request, body.code, body.message, body.status);
   }
 
-  const sessionId = body.sessionId ?? getSessionId(request);
+  const payload = body.data as { sessionId?: string } | undefined;
+  const sessionId = payload?.sessionId ?? getSessionId(request);
   if (!sessionId) {
-    return NextResponse.json(
-      { type: "SESSION_NOT_FOUND", message: "Session ID diperlukan" },
-      { status: 404 }
-    );
+    return jsonError(request, "SESSION_NOT_FOUND", "Session ID diperlukan", 404);
   }
 
   if (!refreshSession(sessionId)) {
-    return NextResponse.json(
-      { type: "SESSION_EXPIRED", message: "Sesi tidak valid atau telah berakhir" },
-      { status: 410 }
+    return jsonError(
+      request,
+      "SESSION_EXPIRED",
+      "Sesi tidak valid atau telah berakhir",
+      410
     );
   }
 
@@ -131,14 +133,13 @@ export async function PUT(request: Request) {
  * Ends the session, deletes the ephemeral context and clears the cookie.
  */
 export async function DELETE(request: Request) {
-  let body: { sessionId?: string } = {};
-  try {
-    body = await request.json();
-  } catch {
-    body = {};
+  const body = await readJsonBody(request);
+  if (!body.ok) {
+    return jsonError(request, body.code, body.message, body.status);
   }
 
-  const sessionId = body.sessionId ?? getSessionId(request);
+  const payload = body.data as { sessionId?: string } | undefined;
+  const sessionId = payload?.sessionId ?? getSessionId(request);
   if (sessionId) {
     deleteSession(sessionId);
     resetRateLimit(getClientIp(request), sessionId);
@@ -147,7 +148,7 @@ export async function DELETE(request: Request) {
   const response = NextResponse.json({ state: "ENDED" });
   response.cookies.set("temara_session", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: getConfig().isProduction,
     sameSite: "strict",
     path: "/",
     maxAge: 0,

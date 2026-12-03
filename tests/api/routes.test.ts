@@ -73,7 +73,8 @@ describe("POST /api/sessions", () => {
 
     expect(response.status).toBe(403);
     const data = await response.json();
-    expect(data.type).toBe("CONSENT_REQUIRED");
+    expect(data.error.code).toBe("CONSENT_REQUIRED");
+    expect(typeof data.requestId).toBe("string");
   });
 
   it("creates a session and sets a hardened HttpOnly cookie", async () => {
@@ -109,7 +110,7 @@ describe("POST /api/chat", () => {
 
     expect(response.status).toBe(410);
     const data = await response.json();
-    expect(data.type).toBe("SESSION_EXPIRED");
+    expect(data.error.code).toBe("SESSION_EXPIRED");
   });
 
   it("rejects empty or oversized messages", async () => {
@@ -181,7 +182,7 @@ describe("POST /api/chat", () => {
     const { sessionId, ip } = await createTestSession();
 
     let lastStatus = 0;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
       const response = await chatRoute(
         buildRequest(
           "/api/chat",

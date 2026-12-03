@@ -5,7 +5,7 @@ import {
   getMessages,
   isCrisis,
 } from "@/lib/session";
-import { getSessionId } from "@/lib/http";
+import { getSessionId, jsonError, readJsonBody } from "@/lib/http";
 import { buildCrisisReply } from "@/lib/safety";
 import { buildActionPlan } from "@/lib/action-plan";
 import {
@@ -28,12 +28,11 @@ export async function POST(request: Request) {
 
     const validated = validateSession(sessionId);
     if (!validated.valid || !sessionId) {
-      return NextResponse.json(
-        {
-          type: "SESSION_EXPIRED",
-          message: "Sesi expired atau tidak valid. Silakan mulai sesi baru.",
-        },
-        { status: 410 }
+      return jsonError(
+        request,
+        "SESSION_EXPIRED",
+        "Sesi expired atau tidak valid. Silakan mulai sesi baru.",
+        410
       );
     }
 
@@ -45,14 +44,14 @@ export async function POST(request: Request) {
       return NextResponse.json(buildCrisisReply());
     }
 
-    let body: { generate?: boolean } = {};
-    try {
-      body = await request.json();
-    } catch {
-      body = {};
+    const body = await readJsonBody(request);
+    if (!body.ok) {
+      return jsonError(request, body.code, body.message, body.status);
     }
 
-    if (body.generate === false) {
+    const payload = body.data as { generate?: boolean } | undefined;
+
+    if (payload?.generate === false) {
       return NextResponse.json({
         state: "CANCELLED",
         message: "Action plan tidak dibuat. Kamu bisa melanjutkan percakapan kapan saja.",
@@ -68,12 +67,11 @@ export async function POST(request: Request) {
     // Runtime schema validation before returning (API.md, Security.md).
     const parsed = actionPlanSchema.safeParse(candidatePlan);
     if (!parsed.success) {
-      return NextResponse.json(
-        {
-          type: "AI_UNAVAILABLE",
-          message: "Action plan tidak dapat dibuat saat ini. Kamu tetap bisa mengakses edukasi.",
-        },
-        { status: 503 }
+      return jsonError(
+        request,
+        "OUTPUT_INVALID",
+        "Action plan tidak dapat dibuat saat ini. Kamu tetap bisa mengakses edukasi.",
+        503
       );
     }
 
@@ -84,12 +82,11 @@ export async function POST(request: Request) {
   } catch {
     // Never echo provider internals or user content.
     console.error("Error generating action plan");
-    return NextResponse.json(
-      {
-        type: "AI_UNAVAILABLE",
-        message: "Maaf, action plan tidak dapat dibuat saat ini. Kamu tetap bisa mengakses edukasi.",
-      },
-      { status: 503 }
+    return jsonError(
+      request,
+      "AI_PROVIDER_UNAVAILABLE",
+      "Maaf, action plan tidak dapat dibuat saat ini. Kamu tetap bisa mengakses edukasi.",
+      503
     );
   }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { getConfig } from "@/infrastructure/config/env";
 import "./globals.css";
 
 /*
@@ -19,6 +20,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getConfig().appUrl),
   title: "Temara: Kamu Bisa Mulai dengan Bercerita",
   description:
     "Edukasi kesehatan mental dan percakapan dukungan awal dengan AI secara anonim. Gratis, tanpa akun.",
