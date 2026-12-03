@@ -331,8 +331,8 @@ export default function ConsultationPage() {
                 </h2>
                 <p className="mt-2">
                   Jika kamu berada dalam bahaya langsung, hubungi layanan darurat
-                  setempat (119) atau orang yang kamu percaya sekarang. AI tidak
-                  dapat memantau kondisimu atau menghubungi bantuan atas namamu.
+                  setempat atau orang yang kamu percaya sekarang. AI tidak dapat
+                  memantau kondisimu atau menghubungi bantuan atas namamu.
                 </p>
 
                 {resources.length > 0 ? (

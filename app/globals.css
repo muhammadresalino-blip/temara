@@ -3,9 +3,10 @@
 /*
  * Temara design tokens.
  *
- * Source: docs/reference/temara.html (Design.md is not present in this repo).
- * Light values are the reference palette. The dark palette follows
- * prefers-color-scheme, matching the reference mock.
+ * Source: docs/reference/temara.html. Design.md mirrors these tokens; the
+ * landing page is the visual source of truth. Light values are the reference
+ * palette. The dark palette follows prefers-color-scheme, matching the
+ * reference mock.
  *
  * --muted is slightly darker than the reference (#617372 -> #5b6d6b) so muted
  * text still meets WCAG AA on the soft accent surface used by PrivacyFacts.

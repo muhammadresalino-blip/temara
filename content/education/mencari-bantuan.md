@@ -40,15 +40,14 @@ Mengenali saat butuh bantuan adalah tanda kuat, bukan lemah. Setiap orang butuh 
 
 #### Saat Perlu Bantuan Segera
 
-- **Self-harm atau bunuh diri:** Hubungi 119 (Instalasi Penolakan Bunuh Diri Indonesia) atau hubungi orang yang Anda percayai segera
-- **Cemas ekstrem atau panik attack:** Jika merasa kehilangan kendali, hubungi orang dekat atau praktes kesehatan
-- **Episode psikosis:** Ketakusan, hallucinasi, atau sikapan yang parah — hubungi praktes kesehatan mental segera
+- **Self-harm atau bunuh diri:** Hubungi layanan darurat setempat atau orang yang Anda percayai segera
+- **Cemas ekstrem atau panik attack:** Jika merasa kehilangan kendali, hubungi orang dekat atau praktisi kesehatan
+- **Episode psikosis:** Ketakutan, halusinasi, atau perilaku yang parah — hubungi praktisi kesehatan mental segera
 - **Runtuhan emosional:** Tidak mampu menangani kehidupan sehari-hari — hubungi orang percaya atau profesional
 
-#### Resource Darurat
-- **119:** Instalasi Penolakan Bunuh Diri Indonesia (24/jam, gratis)
-- **112:** Nomor darurat global (untuk kasus ekstrem saat luar negeri)
-- **Hubungi teman/keluarga yangpercaya:** Jangan tahu sendirian saat krisis
+#### Sumber Daya Darurat
+- **Layanan darurat setempat:** Gunakan nomor darurat resmi di wilayah Anda. Temara hanya menampilkan nomor yang sudah diverifikasi.
+- **Orang yang Anda percayai:** Hubungi teman atau keluarga yang dapat mendampingi Anda. Jangan menghadapi krisis sendirian.
 
 ### 3. Bantuan Non-Profit & Komunitas
 
@@ -172,7 +171,7 @@ Mengenali saat butuh bantuan adalah tanda kuat, bukan lemah. Setiap orang butuh 
 ### Akhir Terapi (Termination)
 - **Mendiscuss:** Progres tercapai, tujuan terpenuhi, atau tujuan berubah
 - **Latihan lanjut:** Teknik yang bisa dilakukan sendiri
-- **Sumber daya cadangan:** Siapa yang bisaHubungi jika butuh lagi di masa depan
+- **Sumber daya cadangan:** Siapa yang bisa dihubungi jika butuh lagi di masa depan
 - **Opini final:** Feedback untuk peningkatan layanan
 
 ## Mengelola Harapan
@@ -189,7 +188,7 @@ Mengenali saat butuh bantuan adalah tanda kuat, bukan lemah. Setiap orang butuh 
 - "Terapi mengambil waktu sesungguhnya lama"
 - "Terapi hanya untuk 'orang gila'"
 
-## Melarang dan Sumber Daya Darurat
+## Mengenali Situasi Darurat
 
 ### Jika Situasi Menyulit
 
@@ -197,7 +196,7 @@ Jika Anda atau orang lain:
 - Mengungkapkan bunuh diri atau self-harm
 - Tidak dapat makan atau minum sehari-hari
 - mengalami hallucinasi atau sikapan parah
-- Terjadi krisis ekstrem: hubungi **119** atau **hubungi darurat medis segera**
+- Terjadi krisis ekstrem: hubungi layanan darurat setempat atau fasilitas kesehatan terdekat
 
 ### Faktor Protektif
 
@@ -216,7 +215,7 @@ Sumber daya yang membantu:
 1. **Alat penangan stres ringan:** Latihan napas, jalan kaki, jurnal
 2. **Sumber daya orang yang percaya:** Nama dan telepon 2 orang
 3. **Profesional kesehatan:** Nama dan telepon psikolog/psikiater
-4. **Bantuan darurat:** 119 dan rumah sakit terdekat
+4. **Bantuan darurat:** Layanan darurat setempat dan rumah sakit terdekat
 5. **Mengecek daftar obat:** Jika sedang minum obat kesehatan mental
 6. **Lingkungan aman:** Hapus senjata tajam, obat overdosis dari area
 

@@ -1,149 +1,122 @@
 # Temara
 
-Ruang anonim dan gratis untuk edukasi kesehatan mental serta dukungan awal
-dengan AI. Tanpa akun, tanpa pembayaran, tanpa riwayat percakapan yang disimpan.
+**Kamu Bisa Mulai dengan Bercerita.**
 
-> **Bukan diagnosis, bukan terapi, dan bukan layanan darurat.** AI tidak dapat
-> memantau kondisi pengguna atau menghubungi bantuan. Jika ada risiko langsung,
-> hubungi nomor darurat setempat (119) atau orang yang dipercaya.
+Temara adalah platform konsultasi dan edukasi kesehatan mental berbasis AI yang menyediakan ruang bercerita secara anonim, aman, dan tidak menghakimi.
 
-## Cara kerja privasi
+## 1. Tujuan Proyek
 
-| Aspek | Perilaku |
-| --- | --- |
-| Identitas | Tidak ada login, nama, atau email. Sesi diwakili token acak. |
-| Penyimpanan | Konteks percakapan hanya di memori server, tidak di database. |
-| Kedaluwarsa | Idle 30 menit, absolut 2 jam. |
-| Cookie | `temara_session`, `HttpOnly`, `SameSite=Strict`, `Secure` di produksi. |
-| Action Plan | Dihitung dari konteks sementara, tidak disimpan di server; pengguna dapat menyalin/mengunduh dari browser. |
-| Log | Tidak ada isi pesan, prompt, atau kunci API yang dicatat. |
+Membangun platform konsultasi yang:
+- Dapat digunakan tanpa membuat akun.
+- Tidak mewajibkan pembayaran.
+- Menggunakan Guided Consultation.
+- Mendukung beberapa AI provider melalui Flexible Provider Architecture.
+- Menyediakan Personalized Action Plan.
+- Menyediakan konten edukasi meskipun AI tidak tersedia.
+- Tidak menyimpan riwayat percakapan secara permanen.
 
-Menutup sesi (`DELETE /api/sessions`) langsung menghapus konteks dan cookie.
+## 2. Dokumen Proyek
 
-## Tumpukan teknologi
+| Dokumen | Keterangan |
+|---|---|
+| PRD.md | Kebutuhan dan spesifikasi produk |
+| Security.md | Keamanan dan privasi |
+| Architecture.md | Arsitektur aplikasi |
+| API.md | Kontrak API |
+| Business_Flow.md | Alur bisnis konsultasi |
+| Design.md | Identitas visual dan UI/UX |
+| OpenCode.md | Instruksi AI coding agent |
+| Agend.md | Roadmap pengembangan |
 
-- Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
-- Tailwind CSS 4 (design token di `app/globals.css`)
-- Zod untuk validasi input dan skema Action Plan
-- Vitest untuk unit + integration test
+## 3. Prinsip Utama
 
-## Menjalankan secara lokal
+1. Anonymous by default.
+2. Privacy by design.
+3. Empathy before advice.
+4. Safety before recommendation.
+5. No medical diagnosis.
+6. No medication prescription.
+7. No permanent conversation storage.
+8. AI provider must be replaceable.
+9. Education remains accessible without AI.
+
+## 4. Aturan Sesi
+
+- Idle expiration: 30 menit.
+- Maximum session lifetime: 2 jam.
+- Percakapan disimpan sementara.
+- Session berakhir ketika masa berlaku habis.
+- Action Plan tidak disimpan permanen di server.
+
+## 5. Development Setup
+
+Persyaratan:
+- Node.js versi LTS yang kompatibel dengan framework.
+- Package manager.
+- Redis-compatible storage.
+- API key AI provider jika fitur konsultasi AI akan diaktifkan.
+
+Instalasi:
 
 ```bash
 npm install
-cp .env.example .env.local   # Windows: copy .env.example .env.local
+```
+
+Salin konfigurasi:
+
+```bash
+cp .env.example .env.local
+```
+
+Jalankan aplikasi:
+
+```bash
 npm run dev
 ```
 
-Buka <http://localhost:3000>. Provider default adalah `mock`, sehingga tidak
-diperlukan kunci API untuk mencoba alur lengkap.
+## 6. Environment Variables
 
-### Variabel lingkungan
+```env
+NODE_ENV=development
+APP_URL=http://localhost:3000
 
-| Nama | Wajib | Keterangan |
-| --- | --- | --- |
-| `AI_PROVIDER` | tidak | `mock` (default), `openai`, `anthropic`, atau `9router`. |
-| `AI_MODEL` | tidak | Override model; kosong berarti default provider. |
-| `AI_PROVIDER_KEY` | untuk provider nyata | **Hanya server.** Jangan pernah memakai `NEXT_PUBLIC_`. |
-| `NINE_ROUTER_ENDPOINT` | untuk `9router` | Endpoint router internal. |
-| `MAX_MESSAGE_CHARS` | tidak | Batas panjang pesan, default `4000`. |
+SESSION_IDLE_TTL_SECONDS=1800
+SESSION_MAX_TTL_SECONDS=7200
 
-Salinan `.env.example` boleh di-commit; `.env.local` dan `.env*` lain
-di-ignore oleh git.
+SESSION_STORE_URL=
 
-## Skrip
+AI_PROVIDER=mock
+AI_API_KEY=
+AI_MODEL=
 
-```bash
-npm run dev        # server pengembangan
-npm run build      # build produksi
-npm start          # jalankan hasil build
-npm run lint       # ESLint
-npm run typecheck  # tsc --noEmit
-npm test           # Vitest sekali jalan
-npm run test:watch # Vitest mode watch
+AI_TIMEOUT_MS=30000
+AI_MAX_OUTPUT_TOKENS=1200
+
+RATE_LIMIT_MAX=20
+RATE_LIMIT_WINDOW_SECONDS=60
 ```
 
-## Rute
+Jangan menyimpan API key di frontend atau repository.
 
-| Rute | Tipe | Fungsi |
-| --- | --- | --- |
-| `/` | static | Beranda dan penjelasan singkat. |
-| `/consultation` | client | Persetujuan privasi → chat → Action Plan → akhiri sesi. |
-| `/action-plan` | client | Menampilkan, menyalin, dan mengunduh rencana dari `sessionStorage`. |
-| `/education` | static | Katalog materi edukasi. |
-| `/education/[category]` | static | Artikel Markdown; slug divalidasi di `proxy.ts`. |
-| `/privacy` | static | Pemberitahuan privasi dan keselamatan. |
-| `POST /api/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`). |
-| `DELETE /api/sessions` | API | Mengakhiri sesi dan menghapus konteks. |
-| `POST /api/chat` | API | Pesan → deteksi krisis → provider → filter output. |
-| `POST /api/action-plan` | API | Action Plan maksimum 3 prioritas; ditekan saat krisis. |
-| `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. |
+## 7. Development Priority
 
-## Arsitektur keamanan
+1. Foundation dan project setup.
+2. Anonymous session.
+3. Temporary storage.
+4. Consultation API.
+5. Guided Consultation Engine.
+6. Safety Engine.
+7. AI Provider Adapter.
+8. Action Plan.
+9. Education.
+10. UI/UX.
+11. Testing.
+12. Deployment.
 
-1. **Deteksi krisis deterministik** (`lib/safety.ts`) berjalan sebelum provider
-   dipanggil. Mencakup bahasa Indonesia formal, slang, typo, dan frasa ambigu.
-   Status krisis bersifat *sticky* untuk sisa sesi.
-2. **Prompt injection** dideteksi dan dijawab dengan penolakan aman.
-3. **Output filtering** berlaku untuk semua provider: klaim diagnosis, resep,
-   instruksi menyakiti diri, dan klaim kepastian diganti dengan pesan aman.
-4. **Validasi input** dengan Zod, batas panjang pesan, dan rate limit
-   (60 detik / 10 permintaan per IP+sesi).
-5. **Provider terisolasi di server** (`lib/ai-provider-*`), dengan timeout,
-   retry terbatas, dan circuit breaker.
-6. **Header keamanan** di `next.config.ts`: CSP, HSTS (produksi),
-   `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
-   `Permissions-Policy`.
+## 8. Important Disclaimer
 
-### Nomor bantuan krisis
+Temara bukan layanan diagnosis atau pengobatan kesehatan mental.
 
-`content/crisis-resources.json` sengaja **kosong**. Hanya entri dengan
-`status: "VERIFIED"` yang dimuat, dan nomor placeholder (misalnya
-`0812-3456-7890`) otomatis ditolak. Tambahkan nomor hanya setelah verifikasi
-tertulis dengan penyedia layanan; lihat protokol di dalam file tersebut.
-Selama daftar kosong, UI menampilkan arahan untuk menghubungi 119 atau orang
-yang dipercaya.
+Temara tidak menggantikan psikolog, psikiater, dokter, atau layanan darurat.
 
-## Konten edukasi
-
-Artikel berada di `content/education/*.md` dengan frontmatter sederhana
-(`title`, `summary`, `lastReviewed`). `components/Markdown.tsx` hanya
-merender subset Markdown yang dipakai (heading, paragraf, list, blockquote,
-bold, link) sehingga HTML mentah tidak pernah dieksekusi.
-
-## Pengujian
-
-```bash
-npm test
-```
-
-Cakupan saat ini:
-
-- `tests/unit/session.test.ts` — TTL, refresh, batas absolut, hapus sesi,
-  status krisis sticky, batas konteks.
-- `tests/safety/crisis.test.ts` — deteksi krisis, prompt injection, filter
-  output, ledger resource krisis.
-- `tests/api/routes.test.ts` — kontrak API: sesi, cookie, krisis, action plan,
-  rate limit, penghapusan sesi.
-- `tests/action-plan.test.ts` — skema dan pembentukan Action Plan.
-
-## Kesiapan produksi
-
-Sebelum deploy publik:
-
-- [ ] Tinjau DPA provider (retensi, pelatihan model, lokasi pemrosesan) lalu
-      set `AI_PROVIDER` dan `AI_PROVIDER_KEY` di secret manager.
-- [ ] Ganti penyimpanan sesi dan rate limit in-memory dengan Redis agar
-      konsisten di banyak instance.
-- [ ] Verifikasi nomor bantuan krisis dan isi ledger.
-- [ ] Aktifkan HTTPS dan pastikan `Strict-Transport-Security` terkirim.
-- [ ] Siapkan monitoring error tanpa mencatat isi percakapan.
-- [ ] Tinjau ulang CSP bersama tim keamanan sebelum rilis.
-
-## Batasan yang diketahui
-
-- Sesi dan rate limit disimpan di memori proses; restart atau multiple
-  instance akan mengosongkannya.
-- Action Plan dibentuk secara deterministik dari topik percakapan, belum
-  memanggil provider untuk output terstruktur.
-- Daftar resource krisis kosong sampai verifikasi selesai.
+Jika pengguna berada dalam situasi berbahaya atau berisiko menyakiti diri sendiri maupun orang lain, sistem harus memprioritaskan keselamatan dan mendorong pengguna menghubungi bantuan manusia yang sesuai.

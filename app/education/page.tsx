@@ -27,8 +27,8 @@ export default function EducationPage() {
         <p className="mt-8 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm text-text">
           <strong>Catatan:</strong> Konten ini bersifat edukatif saja dan bukan
           pengganti diagnosis atau konsultasi medis. Jika kamu berada dalam
-          bahaya langsung, hubungi nomor darurat setempat (119) atau orang yang
-          kamu percaya.
+          bahaya langsung, hubungi layanan darurat setempat atau orang yang kamu
+          percaya.
         </p>
 
         <Link

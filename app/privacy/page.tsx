@@ -86,7 +86,7 @@ export default function PrivacyPage() {
               Temara bukan layanan darurat. AI tidak dapat memantau kondisimu,
               menghubungi layanan darurat, atau menjamin kerahasiaan di luar
               kebijakan penyedia AI. Jika kamu berada dalam bahaya langsung,
-              hubungi nomor darurat setempat (119) atau orang yang kamu percaya.
+              hubungi layanan darurat setempat atau orang yang kamu percaya.
             </p>
           </section>
         </div>
