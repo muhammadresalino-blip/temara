@@ -19,8 +19,9 @@ Business Flow, Design, OpenCode, dan Agend.
 | F3 — Arsitektur provider AI | Selesai | `4662502` |
 | F4 — Guided Consultation Engine | Selesai | `cc55136` |
 | F5 — Safety hardening | Selesai | `bf40ea2` |
-| F6 — Action Plan sesuai kontrak | Berikutnya | — |
-| F7–F10 | Belum dimulai | — |
+| F6 — Action Plan sesuai kontrak | Selesai | `e38a532` |
+| F7 — Education API dan kualitas konten | Selesai | `d23332f` |
+| F8–F10 | Belum dimulai | — |
 
 ---
 
@@ -491,6 +492,24 @@ tidak ada nomor tak terverifikasi; halaman tetap statis.
 
 Risiko: review konten butuh pemilik klinis; jangan terbitkan sebelum disetujui.
 Ukuran: M.
+
+Status: **Selesai** — Commit `d23332f`.
+
+**Bukti:**
+- 6 artikel dengan metadata lengkap (title, category, lastReviewed)
+- 6 artikel dengan disclaimer "Konten ini bersifat edukatif"
+- 6 artikel dengan referensi sumber (buku, podcast, aplikasi, workshop)
+- GET /api/v1/education dan /api/v1/education/[slug] routes
+- lib/education.ts (static catalog + article loader)
+- lib/education-search.ts (search/filter utilities)
+- schemas/education.schema.ts (Payload type)
+- EducationSearch component (client-side search)
+- Markdown component (safe rendering)
+- education pages (catalog + article detail)
+- 10 search tests (all passing)
+- All 292 tests pass, lint clean, build succeeds
+- No unverified crisis numbers
+- Education works without AI provider
 
 ### Fase 8 — UI, desain, dan aksesibilitas
 
