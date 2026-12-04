@@ -1,3 +1,9 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { educationArticleSchema } from "@/schemas/education.schema";
+import { EDUCATION_SLUGS, isEducationSlug } from "@/lib/education-slugs";
+import { EDUCATION_CATEGORIES as SEARCH_TOPICS } from "@/lib/education-search";
+
 /** Payload artikel edukasi. Setiap properti wajib diisi dari file Markdown. */
 export type Payload = {
   id: string;
@@ -7,89 +13,103 @@ export type Payload = {
   content: string;
 };
 
-/** Seluruh slug edukasi yang tersedia. */
-export const EDUCATION_CATEGORIES = [
-  "stres",
-  "tidur",
-  "emosi",
-  "relasi",
-  "mencari-bantuan",
-  "kebiasaan-sehat",
-];
+/** Entri katalog untuk `GET /api/v1/education` (API.md §8). */
+export type EducationItem = {
+  id: string;
+  title: string;
+  summary: string;
+  slug: string;
+};
+
+/** Topik yang dikirim ke komponen pencarian di klien. */
+export type EducationTopic = {
+  slug: string;
+  title: string;
+  summary: string;
+  keywords: string[];
+  lastReviewed: string;
+};
+
+const CONTENT_DIR = path.join(process.cwd(), "content", "education");
+
+function parseFrontmatter(raw: string): {
+  meta: Record<string, string>;
+  content: string;
+} {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
+  if (!match) return { meta: {}, content: raw.trim() };
+
+  const meta: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const separator = line.indexOf(":");
+    if (separator === -1) continue;
+    const key = line.slice(0, separator).trim();
+    const value = line
+      .slice(separator + 1)
+      .trim()
+      .replace(/^["']|["']$/g, "");
+    if (key) meta[key] = value;
+  }
+
+  return { meta, content: raw.slice(match[0].length).trim() };
+}
+
+function readArticle(slug: string): Payload | null {
+  // The slug is validated before it reaches the filesystem to prevent traversal.
+  if (!isEducationSlug(slug)) return null;
+
+  try {
+    const raw = readFileSync(path.join(CONTENT_DIR, `${slug}.md`), "utf8");
+    const { meta, content } = parseFrontmatter(raw);
+
+    const candidate = {
+      id: slug,
+      title: meta.title ?? slug,
+      category: slug,
+      lastReviewed: meta.lastReviewed ?? "",
+      content,
+    };
+
+    const parsed = educationArticleSchema.safeParse(candidate);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Mengambil seluruh katalog artikel edukasi.
- * Hanya mengembalikan artikel yang sudah divalidasi dan memiliki sumber.
- * Setiap artikel harus punya metadata (title, category, lastReviewed)
- * dan tidak boleh berisi klaim medis tak terverifikasi.
+ * Mengambil seluruh katalog artikel edukasi dari file Markdown.
+ * Artikel yang tidak lolos validasi (mis. konten kosong) tidak ditampilkan.
  */
 export function getEducationCatalog(): Payload[] {
-  // Return static catalog - in production this would fetch from data source
-  const catalog: Payload[] = [
-    {
-      id: "stres",
-      title: "Pengelolaan Stres",
-      category: "stres",
-      lastReviewed: "2024-01-15",
-      content: "",
-    },
-    {
-      id: "tidur",
-      title: "Higiene Tidur",
-      category: "tidur",
-      lastReviewed: "2024-01-15",
-      content: "",
-    },
-    {
-      id: "emosi",
-      title: "Mengenali Emosi",
-      category: "emosi",
-      lastReviewed: "2024-01-15",
-      content: "",
-    },
-    {
-      id: "relasi",
-      title: "Berkembang Relasi",
-      category: "relasi",
-      lastReviewed: "2024-01-15",
-      content: "",
-    },
-    {
-      id: "mencari-bantuan",
-      title: "Mencari Bantuan",
-      category: "mencari-bantuan",
-      lastReviewed: "2024-01-15",
-      content: "",
-    },
-    {
-      id: "kebiasaan-sehat",
-      title: "Kebiasaan Sehat",
-      category: "kebiasaan-sehat",
-      lastReviewed: "2024-01-15",
-      content: "",
-    },
-  ];
-  return catalog;
+  return EDUCATION_SLUGS.map((slug) => readArticle(slug)).filter(
+    (article): article is Payload => article !== null
+  );
+}
+
+/**
+ * Katalog ringkas untuk API: id, judul, ringkasan, dan slug.
+ * Isi lengkap hanya dikirim oleh endpoint detail.
+ */
+export function getEducationItems(): EducationItem[] {
+  const summaries = new Map(
+    SEARCH_TOPICS.map((topic) => [topic.slug, topic.summary])
+  );
+
+  return getEducationCatalog().map((article) => ({
+    id: article.id,
+    title: article.title,
+    summary: summaries.get(article.id) ?? "",
+    slug: article.id,
+  }));
 }
 
 /**
  * Mengambil konten artikel edukasi berdasarkan slug.
- * Memvalidasi metadata dan tidak ada klaim diagnosis/resep.
+ * Mengembalikan `null` untuk slug yang tidak dikenal.
  */
 export function getEducationArticle(slug: string): Payload | null {
-  // Cari kategori dari daftar
-  const category = EDUCATION_CATEGORIES.find((c) => c === slug);
-  if (!category) return null;
-
-  // Return payload dengan metadata dari file Markdown
-  // Content diisi dari file konten asli
-  return {
-    id: slug,
-    title: slug.replace("-", " ").replace("-", " "),
-    category: slug,
-    lastReviewed: "2024-01-15",
-    content: "",
-  };
+  return readArticle(slug);
 }
 
 /**
@@ -101,25 +121,20 @@ export function loadArticle(slug: string): Payload | null {
 }
 
 /**
- * Mengambil daftar topik edukasi dengan summary dan keywords untuk search.
+ * Menggabungkan metadata pencarian dengan judul dan tanggal tinjau dari file
+ * Markdown, sehingga kartu katalog selalu mencerminkan konten asli.
  */
 export function getEducationTopics(): EducationTopic[] {
-  const catalog = getEducationCatalog();
+  const metadata = new Map(SEARCH_TOPICS.map((topic) => [topic.slug, topic]));
 
-  return catalog.map((article) => ({
-    slug: article.id,
-    title: article.title,
-    summary: "", // Summary will be fetched from markdown files in production
-    keywords: [],
-    lastReviewed: article.lastReviewed,
-  }));
+  return getEducationCatalog().map((article) => {
+    const meta = metadata.get(article.id);
+    return {
+      slug: article.id,
+      title: article.title,
+      summary: meta?.summary ?? "",
+      keywords: [...(meta?.keywords ?? [])],
+      lastReviewed: article.lastReviewed,
+    };
+  });
 }
-
-// Type for EducationSearch compatibility
-export type EducationTopic = {
-  slug: string;
-  title: string;
-  summary: string;
-  keywords: string[];
-  lastReviewed: string;
-};

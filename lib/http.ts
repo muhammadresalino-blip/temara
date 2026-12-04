@@ -17,6 +17,7 @@ export type AppErrorCode =
   | "RATE_LIMITED"
   | "INVALID_REQUEST"
   | "PAYLOAD_TOO_LARGE"
+  | "NOT_FOUND"
   | "AI_PROVIDER_UNAVAILABLE"
   | "AI_TIMEOUT"
   | "OUTPUT_INVALID"

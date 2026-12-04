@@ -2,39 +2,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "@/components/Markdown";
 import EducationSearch from "@/components/EducationSearch";
-import { getEducationTopics } from "@/lib/education";
+import { getEducationTopics, loadArticle } from "@/lib/education";
+import { EDUCATION_SLUGS } from "@/lib/education-slugs";
 
-// Static categories - in production these would come from the education module
-const CATEGORIES = [
-  { slug: "stres", title: "Pengelolaan Stres" },
-  { slug: "tidur", title: "Higiene Tidur" },
-  { slug: "emosi", title: "Mengenali Emosi" },
-  { slug: "relasi", title: "Berkembang Relasi" },
-  { slug: "mencari-bantuan", title: "Mencari Bantuan" },
-  { slug: "kebiasaan-sehat", title: "Kebiasaan Sehat" },
-];
+export function generateStaticParams() {
+  return EDUCATION_SLUGS.map((slug) => ({ category: slug }));
+}
 
-export default function EducationArticlePage({
+export default async function EducationArticlePage({
   params,
 }: {
-  params: { category: string };
+  params: Promise<{ category: string }>;
 }) {
-  const { category } = params;
+  const { category } = await params;
+  const article = loadArticle(category);
 
-  // Cari kategori dari daftar statis
-  const categoryData = CATEGORIES.find((c) => c.slug === category);
-  if (!categoryData) {
+  if (!article) {
     notFound();
   }
-
-  // Artikel dummy berdasarkan slug
-  const article = {
-    id: categoryData.slug,
-    title: categoryData.title,
-    category: categoryData.slug,
-    lastReviewed: "2024-01-15",
-    content: "",
-  };
 
   const topics = getEducationTopics();
 
