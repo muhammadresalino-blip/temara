@@ -19,7 +19,19 @@ const envSchema = z
 
     SESSION_IDLE_TTL_SECONDS: z.coerce.number().int().positive().default(1800),
     SESSION_MAX_TTL_SECONDS: z.coerce.number().int().positive().default(7200),
-    SESSION_STORE_URL: z.string().url().optional(),
+    /**
+     * Redis-compatible REST endpoint (for example Upstash). `http(s)://` and
+     * `redis://` are both accepted so operators can paste either form; only the
+     * REST form is actually dialled by the adapter.
+     */
+    SESSION_STORE_URL: z
+      .string()
+      .refine((value) => /^(https?|rediss?):\/\/\S+$/i.test(value), {
+        message: "SESSION_STORE_URL harus berupa URL http(s):// atau redis(s)://",
+      })
+      .optional(),
+    /** Bearer token for the REST endpoint. Server-side only; never logged. */
+    SESSION_STORE_TOKEN: z.string().trim().min(1).optional(),
 
     AI_PROVIDER: providerSchema.default("mock"),
     AI_API_KEY: z.string().trim().min(1).optional(),
@@ -92,6 +104,7 @@ export interface AppConfig {
   sessionIdleTtlMs: number;
   sessionMaxTtlMs: number;
   sessionStoreUrl: string | undefined;
+  sessionStoreToken: string | undefined;
 
   aiProvider: AiProviderName;
   /** Resolved key: AI_API_KEY wins over the AI_PROVIDER_KEY alias. */
@@ -161,6 +174,7 @@ export function parseConfig(
     sessionIdleTtlMs: env.SESSION_IDLE_TTL_SECONDS * 1000,
     sessionMaxTtlMs: env.SESSION_MAX_TTL_SECONDS * 1000,
     sessionStoreUrl: env.SESSION_STORE_URL,
+    sessionStoreToken: env.SESSION_STORE_TOKEN,
 
     aiProvider: env.AI_PROVIDER,
     aiApiKey: env.AI_API_KEY ?? env.AI_PROVIDER_KEY,

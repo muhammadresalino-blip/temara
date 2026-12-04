@@ -45,6 +45,7 @@ describe("parseConfig overrides", () => {
       SESSION_IDLE_TTL_SECONDS: "600",
       SESSION_MAX_TTL_SECONDS: "1200",
       SESSION_STORE_URL: "redis://localhost:6379",
+      SESSION_STORE_TOKEN: "secret-token",
       RATE_LIMIT_MAX: "33",
       RATE_LIMIT_WINDOW_SECONDS: "30",
       AI_PROVIDER: "openai",
@@ -59,6 +60,7 @@ describe("parseConfig overrides", () => {
     expect(config.sessionIdleTtlMs).toBe(600_000);
     expect(config.sessionMaxTtlMs).toBe(1_200_000);
     expect(config.sessionStoreUrl).toBe("redis://localhost:6379");
+    expect(config.sessionStoreToken).toBe("secret-token");
     expect(config.rateLimitMax).toBe(33);
     expect(config.rateLimitWindowMs).toBe(30_000);
     expect(config.aiProvider).toBe("openai");

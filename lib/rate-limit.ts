@@ -1,114 +1,161 @@
 /**
  * Rate limiting module.
- * 
+ *
  * Per DEPLOYMENT.md and Security.md:
- * - Rate limit per IP/session with policy that doesn't collect more identity than necessary
- * - Body size limit, message length limit, message count limit, and provider timeout
- * - Standard errors: 429 RATE_LIMITED
- * 
- * Config from DEPLOYMENT.md .env.example:
- * - RATE_LIMIT_WINDOW_SECONDS=60
- * - RATE_LIMIT_MAX_REQUESTS=10
+ * - Rate limit per IP/session with a policy that collects as little identity as
+ *   possible (an opaque IP + session key, no cookies beyond that).
+ * - Body size limit, message length limit, message count limit, and provider
+ *   timeout are enforced elsewhere.
+ * - Standard errors: 429 RATE_LIMITED.
+ *
+ * The counter lives in the same Redis-compatible store as the sessions when
+ * `SESSION_STORE_URL` is set, so limits are shared across instances. Without
+ * it, the process-local adapter keeps the single-instance MVP working.
  */
 
 import { getConfig } from "@/infrastructure/config/env";
+import type { RedisClient } from "@/infrastructure/storage/redis-client";
+import { createRedisClientFromConfig } from "@/infrastructure/storage/redis-factory";
 
-// Window and limit are read from infrastructure/config/env.ts per call so
-// tests and deployments can configure them without reloading the module.
+const KEY_PREFIX = "temara:ratelimit:";
 
-// In-memory rate limit store (MVP only)
-// For production, use Redis or equivalent with proper expiration
-const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+export interface RateLimitResult {
+  limited: boolean;
+  remaining: number;
+  resetAt: number;
+}
+
+interface RateLimitStore {
+  hit(
+    key: string,
+    windowMs: number,
+    now: number
+  ): Promise<{ count: number; resetAt: number }>;
+  reset(key: string): Promise<void>;
+}
+
+/** Process-local counter for a single instance (development and tests). */
+export class MemoryRateLimitStore implements RateLimitStore {
+  private readonly entries = new Map<
+    string,
+    { count: number; resetAt: number }
+  >();
+
+  async hit(
+    key: string,
+    windowMs: number,
+    now: number
+  ): Promise<{ count: number; resetAt: number }> {
+    const entry = this.entries.get(key);
+
+    if (!entry || now >= entry.resetAt) {
+      const fresh = { count: 1, resetAt: now + windowMs };
+      this.entries.set(key, fresh);
+      return fresh;
+    }
+
+    entry.count += 1;
+    return entry;
+  }
+
+  async reset(key: string): Promise<void> {
+    this.entries.delete(key);
+  }
+}
+
+/**
+ * Shared counter backed by Redis. `INCR` is atomic across instances; the TTL is
+ * attached on the first hit of a window and repaired if it is ever missing.
+ */
+export class RedisRateLimitStore implements RateLimitStore {
+  constructor(private readonly client: RedisClient) {}
+
+  async hit(
+    key: string,
+    windowMs: number,
+    now: number
+  ): Promise<{ count: number; resetAt: number }> {
+    const count = await this.client.incr(key);
+    const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+
+    if (count === 1) {
+      await this.client.expire(key, windowSeconds);
+    }
+
+    let ttl = await this.client.ttl(key);
+    if (ttl < 0) {
+      await this.client.expire(key, windowSeconds);
+      ttl = windowSeconds;
+    }
+
+    return { count, resetAt: now + ttl * 1000 };
+  }
+
+  async reset(key: string): Promise<void> {
+    await this.client.del(key);
+  }
+}
+
+let store: RateLimitStore | undefined;
+
+function db(): RateLimitStore {
+  if (!store) {
+    const client = createRedisClientFromConfig();
+    store = client
+      ? new RedisRateLimitStore(client)
+      : new MemoryRateLimitStore();
+  }
+  return store;
+}
+
+/** Test helper: forget the chosen adapter so the next call re-reads config. */
+export function resetRateLimitStoreForTests(): void {
+  store = undefined;
+}
 
 /**
  * Get the client's rate limit key.
  * Per Security.md: per IP/session, not collecting more identity than necessary.
- * We use IP address as the key for anonymous flow.
- * 
- * In production with proxy (e.g., Cloudflare, Vercel),
- * the real IP should be extracted from X-Forwarded-For with proper trust.
+ *
+ * In production behind a proxy (Cloudflare, Vercel), `getClientIp` resolves the
+ * forwarded address; this key never leaves the server.
  */
 function getRateLimitKey(ip: string, sessionId?: string): string {
-  // Per anonymous flow: use IP primarily, session secondarily
-  // If session exists, include it to prevent circumvention
-  if (sessionId) {
-    return `${ip}:${sessionId}`;
-  }
-  return ip;
+  return sessionId ? `${ip}:${sessionId}` : ip;
 }
 
 /**
- * Check if the client is rate-limited.
- * Per DEPLOYMENT.md: rate limiting and body-size limits enabled.
- * Returns { limited, remaining, resetAt }
+ * Check and increment the client's counter.
+ * Returns `{ limited, remaining, resetAt }`; callers map `limited` to a 429
+ * with a `retry-after` header.
  */
-export function checkRateLimit(
+export async function checkRateLimit(
   ip: string,
   sessionId?: string
-): {
-  limited: boolean;
-  remaining: number;
-  resetAt: number;
-} {
+): Promise<RateLimitResult> {
   const {
     rateLimitMax: RATE_LIMIT_MAX_REQUESTS,
     rateLimitWindowMs: RATE_LIMIT_WINDOW_MS,
   } = getConfig();
-  const key = getRateLimitKey(ip, sessionId);
+
   const now = Date.now();
-
-  const entry = rateLimitStore.get(key);
-
-  if (!entry) {
-    // First request - create entry
-    rateLimitStore.set(key, {
-      count: 1,
-      resetAt: now + RATE_LIMIT_WINDOW_MS,
-    });
-    return {
-      limited: false,
-      remaining: RATE_LIMIT_MAX_REQUESTS - 1,
-      resetAt: now + RATE_LIMIT_WINDOW_MS,
-    };
-  }
-
-  // Check if window has reset
-  if (now >= entry.resetAt) {
-    // Window reset - start fresh
-    rateLimitStore.set(key, {
-      count: 1,
-      resetAt: now + RATE_LIMIT_WINDOW_MS,
-    });
-    return {
-      limited: false,
-      remaining: RATE_LIMIT_MAX_REQUESTS - 1,
-      resetAt: now + RATE_LIMIT_WINDOW_MS,
-    };
-  }
-
-  // Increment count within window
-  entry.count++;
-  const remaining = Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count);
-
-  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return {
-      limited: true,
-      remaining: 0,
-      resetAt: entry.resetAt,
-    };
-  }
+  const { count, resetAt } = await db().hit(
+    `${KEY_PREFIX}${getRateLimitKey(ip, sessionId)}`,
+    RATE_LIMIT_WINDOW_MS,
+    now
+  );
 
   return {
-    limited: false,
-    remaining,
-    resetAt: entry.resetAt,
+    limited: count >= RATE_LIMIT_MAX_REQUESTS,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - count),
+    resetAt,
   };
 }
 
-/**
- * Reset a rate limit entry (used internally or on session end).
- */
-export function resetRateLimit(ip: string, sessionId?: string): void {
-  const key = getRateLimitKey(ip, sessionId);
-  rateLimitStore.delete(key);
+/** Reset a counter (used on session end). */
+export async function resetRateLimit(
+  ip: string,
+  sessionId?: string
+): Promise<void> {
+  await db().reset(`${KEY_PREFIX}${getRateLimitKey(ip, sessionId)}`);
 }

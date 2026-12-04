@@ -4,7 +4,7 @@ import {
   createInitialConsultationContext,
   type ConsultationContext,
 } from "@/modules/consultation/types";
-import { MemorySessionStore } from "./memory-store";
+import { createSessionStore } from "./store-factory";
 import type {
   AnonymousSession,
   SessionStore,
@@ -15,11 +15,25 @@ import type {
 /** Bound memory and provider context (Security.md: batas jumlah pesan). */
 const MAX_CONTEXT_MESSAGES = 20;
 
-const store: SessionStore = new MemorySessionStore();
+/**
+ * The store is created lazily, once, on first use. Creating it at import time
+ * would freeze `SESSION_STORE_URL` before tests and deployments can set it.
+ */
+let store: SessionStore | undefined;
+
+function db(): SessionStore {
+  if (!store) store = createSessionStore();
+  return store;
+}
 
 /** Exposed for health checks and future store adapters. */
 export function getSessionStore(): SessionStore {
-  return store;
+  return db();
+}
+
+/** Test helper: forget the chosen adapter so the next call re-reads config. */
+export function resetSessionStoreForTests(): void {
+  store = undefined;
 }
 
 /** Cryptographically random opaque credential; contains no user data. */
@@ -63,7 +77,7 @@ export async function createSession(): Promise<{
     consultation: createInitialConsultationContext(),
   };
 
-  await store.create(session, config.sessionMaxTtlSeconds);
+  await db().create(session, config.sessionMaxTtlSeconds);
 
   return {
     sessionId,
@@ -82,7 +96,7 @@ export async function validateSession(
 ): Promise<SessionValidation> {
   if (!sessionId) return invalidSession();
 
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   if (!session) return invalidSession();
 
   const config = getConfig();
@@ -94,7 +108,7 @@ export async function validateSession(
     timeUntilAbsoluteExpiry <= 0 ||
     timeSinceLastActivity > config.sessionIdleTtlMs
   ) {
-    await store.delete(sessionId);
+    await db().delete(sessionId);
     return invalidSession();
   }
 
@@ -131,7 +145,7 @@ export async function refreshSession(sessionId: string): Promise<boolean> {
     Math.min(now, latestAllowedActivity)
   );
 
-  await store.update(
+  await db().update(
     sessionId,
     session,
     remainingTtlSeconds(session.absoluteExpiresAt, now)
@@ -145,7 +159,7 @@ export async function appendMessage(
   sessionId: string,
   message: StoredMessage
 ): Promise<void> {
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   if (!session) return;
 
   session.messages.push(message);
@@ -153,7 +167,7 @@ export async function appendMessage(
     session.messages.splice(0, session.messages.length - MAX_CONTEXT_MESSAGES);
   }
 
-  await store.update(
+  await db().update(
     sessionId,
     session,
     remainingTtlSeconds(session.absoluteExpiresAt, Date.now())
@@ -164,7 +178,7 @@ export async function appendMessage(
 export async function getMessages(
   sessionId: string
 ): Promise<StoredMessage[]> {
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   return session ? session.messages.map((message) => ({ ...message })) : [];
 }
 
@@ -172,7 +186,7 @@ export async function getMessages(
 export async function getConsultationContext(
   sessionId: string
 ): Promise<ConsultationContext | null> {
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   if (!session) return null;
 
   const context = session.consultation ?? createInitialConsultationContext();
@@ -187,7 +201,7 @@ export async function updateConsultationContext(
   sessionId: string,
   context: ConsultationContext
 ): Promise<void> {
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   if (!session) return;
 
   session.consultation = {
@@ -196,7 +210,7 @@ export async function updateConsultationContext(
     askedQuestions: [...context.askedQuestions],
   };
 
-  await store.update(
+  await db().update(
     sessionId,
     session,
     remainingTtlSeconds(session.absoluteExpiresAt, Date.now())
@@ -205,7 +219,7 @@ export async function updateConsultationContext(
 
 /** Once crisis is active it stays active for the rest of the session. */
 export async function markCrisis(sessionId: string): Promise<void> {
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   if (!session) return;
 
   session.crisis = true;
@@ -215,7 +229,7 @@ export async function markCrisis(sessionId: string): Promise<void> {
     safetyStatus: "crisis",
   };
 
-  await store.update(
+  await db().update(
     sessionId,
     session,
     remainingTtlSeconds(session.absoluteExpiresAt, Date.now())
@@ -223,16 +237,16 @@ export async function markCrisis(sessionId: string): Promise<void> {
 }
 
 export async function isCrisis(sessionId: string): Promise<boolean> {
-  const session = await store.get(sessionId);
+  const session = await db().get(sessionId);
   return session?.crisis === true;
 }
 
 export async function deleteSession(sessionId: string): Promise<boolean> {
-  await store.delete(sessionId);
+  await db().delete(sessionId);
   return true;
 }
 
 /** Opportunistic cleanup of idle and absolutely expired sessions. */
 export async function cleanupExpiredSessions(): Promise<number> {
-  return store.cleanupExpired(Date.now(), getConfig().sessionIdleTtlMs);
+  return db().cleanupExpired(Date.now(), getConfig().sessionIdleTtlMs);
 }

@@ -91,6 +91,13 @@ Deployment multi-instance tetap tidak boleh dilakukan sebelum adapter tersedia.
 
 **Konsekuensi:** Batasan in-memory didokumentasikan di README/DEVELOPMENT.
 
+**Status:** Adapter selesai pada Fase 10. `RedisSessionStore`,
+`RedisRateLimitStore`, dan factory ada di
+`modules/session/redis-store.ts`, `lib/rate-limit.ts`, dan
+`infrastructure/storage/`. `SESSION_STORE_URL` menerima endpoint REST
+(http/https); URL `redis://` ditolak. In-memory tetap default, dan deployment
+multi-instance wajib mengisi URL tersebut. Lihat `docs/DEPLOYMENT.md`.
+
 ## D8 — Provider AI produksi
 
 **Keputusan:** `mock` tetap default. Provider nyata hanya diaktifkan setelah

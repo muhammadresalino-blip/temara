@@ -57,4 +57,8 @@ export class MemorySessionStore implements SessionStore {
 
     return cleaned;
   }
+
+  async ping(): Promise<boolean> {
+    return true;
+  }
 }

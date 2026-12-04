@@ -43,7 +43,7 @@ export async function handleSessionCreate(request: Request) {
   }
 
   const ip = getClientIp(request);
-  const rate = checkRateLimit(ip);
+  const rate = await checkRateLimit(ip);
   if (rate.limited) {
     const retryAfter = Math.max(1, Math.ceil((rate.resetAt - Date.now()) / 1000));
     return jsonError(
@@ -116,7 +116,7 @@ export async function handleSessionDelete(request: Request) {
 
   if (sessionId) {
     await deleteSession(sessionId);
-    resetRateLimit(getClientIp(request), sessionId);
+    await resetRateLimit(getClientIp(request), sessionId);
   }
 
   const response = NextResponse.json({ success: true });

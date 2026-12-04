@@ -65,7 +65,7 @@ export async function handleConsultationMessage(
     return sessionError(request);
   }
 
-  const rate = checkRateLimit(getClientIp(request), sessionId);
+  const rate = await checkRateLimit(getClientIp(request), sessionId);
   if (rate.limited) {
     return rateLimitError(request, rate.resetAt);
   }
@@ -104,7 +104,7 @@ export async function handleConsultationContinue(
     return sessionError(request);
   }
 
-  const rate = checkRateLimit(getClientIp(request), sessionId);
+  const rate = await checkRateLimit(getClientIp(request), sessionId);
   if (rate.limited) {
     return rateLimitError(request, rate.resetAt);
   }

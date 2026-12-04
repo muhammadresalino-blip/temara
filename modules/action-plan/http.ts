@@ -52,7 +52,7 @@ export async function handleActionPlanRequest(
     return sessionError(request);
   }
 
-  const rate = checkRateLimit(getClientIp(request), sessionId);
+  const rate = await checkRateLimit(getClientIp(request), sessionId);
   if (rate.limited) {
     return rateLimitError(request, rate.resetAt);
   }

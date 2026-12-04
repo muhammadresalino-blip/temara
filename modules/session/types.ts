@@ -50,4 +50,6 @@ export interface SessionStore {
   delete(sessionId: string): Promise<void>;
   /** Removes sessions that exceeded the idle or absolute lifetime. */
   cleanupExpired(now: number, idleTtlMs: number): Promise<number>;
+  /** Liveness probe for health checks; adapters may omit it. */
+  ping?(): Promise<boolean>;
 }

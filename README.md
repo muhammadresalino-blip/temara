@@ -53,7 +53,7 @@ Membangun platform konsultasi yang:
 Persyaratan:
 - Node.js versi LTS yang kompatibel dengan framework.
 - Package manager.
-- Redis-compatible storage.
+- Redis-compatible REST endpoint (opsional; wajib untuk deployment multi-instance — lihat `docs/DEPLOYMENT.md`).
 - API key AI provider jika fitur konsultasi AI akan diaktifkan.
 
 Instalasi:

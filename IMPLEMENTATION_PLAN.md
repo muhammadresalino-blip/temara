@@ -23,7 +23,7 @@ Business Flow, Design, OpenCode, dan Agend.
 | F7 — Education API dan kualitas konten | Selesai | `d23332f` |
 | F8 — UI, desain, dan aksesibilitas | Selesai | `544b906` |
 | F9 — QA keamanan dan kontrak | Selesai (D6) | `cdf11a7` |
-| F10 — Kesiapan produksi | Belum dimulai (D7/D8) | — |
+| F10 — Kesiapan produksi | Sebagian (D7 selesai; D8/D2 tertunda) | — |
 
 ---
 
@@ -135,6 +135,10 @@ Bukti terakhir (sebelum audit ini):
 ## 3. Matriks kepatuhan dokumentasi
 
 Legenda: **Sesuai**, **Sebagian**, **Belum**, **Konflik**.
+
+> Matriks ini adalah potret audit awal. Perbaikan setelahnya dicatat pada
+> ringkasan fase di §2 dan bagian Fase 1–10; jangan membaca baris di bawah
+> sebagai status terkini tanpa melihat catatan tersebut.
 
 | Area | Status | Bukti / catatan |
 | --- | --- | --- |
@@ -264,7 +268,7 @@ Keputusan D1–D5 memblokir pekerjaan. D6–D10 boleh diputuskan saat fase terka
 | D4 | Struktur direktori: `modules/`, `ai/`, `infrastructure/` di root, atau migrasi penuh ke `src/`? | (a) root + re-export bertahap; (b) pindah ke `src/`; (c) tetap `lib/` | **(a)**. `Architecture.md` menyebut "suggested"; migrasi `src/` hanya menambah risiko. |
 | D5 | Nama env kunci provider | (a) `AI_API_KEY` kanonis + alias `AI_PROVIDER_KEY`; (b) pertahankan `AI_PROVIDER_KEY`; (c) dukung keduanya tanpa prioritas | **(a)**. Ikuti dokumen, jaga kompatibilitas selama transisi. |
 | D6 | API lama `/api/sessions`, `/api/chat`, `/api/action-plan` | (a) alias tipis ke v1, hapus setelah stabil; (b) hapus langsung; (c) pertahankan selamanya | **(a)**. Frontend dimigrasikan ke v1; alias dihapus pada fase QA dengan persetujuan. |
-| D7 | Redis untuk produksi | (a) `ioredis` self-hosted; (b) Upstash; (c) tunda | **(c) sekarang, (a)/(b) dipilih di Fase 10.** Interface disiapkan lebih awal. |
+| D7 | Redis untuk produksi | (a) `ioredis` self-hosted; (b) Upstash; (c) tunda | **(b) endpoint REST**; adapter selesai di F10, in-memory tetap default. |
 | D8 | Provider produksi pertama | `openai` / `anthropic` / `9router` | **Tunda** sampai review DPA selesai; `mock` tetap default. |
 | D9 | Konten edukasi | (a) tarik artikel yang belum akurat; (b) perbaiki lalu terbitkan; (c) biarkan | **(b) dengan review pemilik konten; jangan tayangkan klaim nomor sebelum D2 selesai.** |
 | D10 | Gaya kerja: Prettier sekarang atau nanti? | (a) tambah Prettier + format seluruh repo; (b) hanya file baru; (c) tunda | **(c) tunda** agar diff tetap fokus; tambahkan saat repo sudah stabil. |
@@ -583,7 +587,7 @@ Status: **Selesai (D6)**.
   `modules/session/http.ts`.
 - `README`/`docs/DEVELOPMENT.md` tidak lagi mencantumkan alias lama.
 - Build hanya mengekspos route v1 (plus `/api/health`).
-- 315 tes lulus, lint dan typecheck bersih.
+- 325 tes lulus, lint dan typecheck bersih.
 
 ### Fase 10 — Kesiapan produksi
 
@@ -597,16 +601,38 @@ Pekerjaan:
 - Verifikasi resource krisis dan isi ledger; uji nomor sebelum rilis.
 - Smoke test produksi; dokumentasi deployment dan rollback.
 
-File: `infrastructure/storage/redis-session-store.ts`,
-`infrastructure/rate-limit/redis.ts`, `infrastructure/config/env.ts`,
-`docs/DEPLOYMENT.md`, `content/crisis-resources.json`,
-`tests/infrastructure/*.test.ts`.
+File: `modules/session/redis-store.ts`, `lib/rate-limit.ts`,
+`infrastructure/storage/redis-client.ts`, `infrastructure/storage/redis-factory.ts`,
+`infrastructure/config/env.ts`, `docs/DEPLOYMENT.md`,
+`content/crisis-resources.json`, `tests/storage/*.test.ts`.
 
 Acceptance: sesi konsisten lintas instance; TTL benar; edukasi tetap hidup saat
 AI mati; nomor krisis terverifikasi; disklaimer tampil.
 
 Risiko: dependensi Redis dan biaya; provider DPA belum selesai; nomor krisis
 belum diverifikasi. Jangan rilis sebelum ketiganya selesai. Ukuran: L.
+
+Status: **Sebagian** — D7 selesai; D2/D8 belum.
+
+**Bukti (D7):**
+- `RedisSessionStore` menyimpan satu key per sesi dengan TTL absolut; data
+  transien, tanpa backup.
+- `RedisRateLimitStore` memakai `INCR` + `EXPIRE` sehingga counter dibagi semua
+  instance; fallback in-memory tetap default.
+- `SESSION_STORE_URL` hanya menerima endpoint REST http/https; `redis://`
+  ditolak agar tidak diam-diam jatuh ke in-memory.
+- `SESSION_STORE_TOKEN` ditambahkan ke konfigurasi tervalidasi dan
+  `.env.example`.
+- Adapter diuji tanpa jaringan lewat fake `RedisClient`
+  (`tests/storage/redis-stores.test.ts`): round-trip, update/delete, TTL absolut,
+  cleanup idle/rusak, dan window rate limit.
+- `docs/DEPLOYMENT.md` mencakup env, store bersama, header, health check,
+  rollback, dan daftar hal yang belum selesai.
+- `/api/health` benar-benar memanggil `ping()` store; store bersama yang mati
+  dilaporkan `degraded` tanpa membocorkan detail.
+
+**Belum:** DPA provider (D8), verifikasi nomor krisis (D2), pengurangan
+`unsafe-inline` pada CSP, smoke test produksi, dan monitoring.
 
 ---
 
@@ -631,7 +657,9 @@ Aturan urutan:
 - F3 harus selesai sebelum F4 agar stage engine tidak bergantung pada `switch`.
 - F5 harus selesai sebelum F6 karena krisis menekan Action Plan.
 - F7 dapat berjalan paralel dengan F6 setelah F2, tetapi tidak sebelum D2/D9.
-- F10 tidak boleh dimulai sebelum D7, D8, dan verifikasi krisis selesai.
+- F10 boleh mengerjakan adapter D7 dan dokumentasi lebih awal; provider nyata
+  (D8), verifikasi nomor krisis (D2), dan klaim "siap rilis" tetap diblokir
+  sampai ketiganya selesai.
 
 ---
 
@@ -664,7 +692,7 @@ perilaku baru, bukan hanya menyesuaikan tes yang gagal.
 | Nomor krisis salah | Risiko keselamatan | Hapus sampai diverifikasi; ledger + tanggal + sumber |
 | Konten edukasi belum direview | Risiko klinis/reputasi | Review pemilik konten; tarik jika belum layak |
 | Provider DPA belum selesai | Risiko privasi | `mock` tetap default; jangan aktifkan provider nyata |
-| Redis belum tersedia | Sesi hilang saat restart | Interface sekarang; adapter di F10; dokumentasikan batasan |
+| Redis belum dikonfigurasi | Sesi hilang saat restart | Adapter tersedia di F10; isi `SESSION_STORE_URL` untuk multi-instance; dokumentasikan batasan |
 | CSP `unsafe-inline` | Risiko XSS | Review di F10; dokumentasikan bila belum bisa dihapus |
 | `X-Forwarded-For` dipalsukan | Rate limit bypass | Konfigurasi trusted proxy di deployment; dokumentasikan |
 

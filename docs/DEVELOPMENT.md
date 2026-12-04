@@ -149,8 +149,9 @@ Sebelum deploy publik:
 
 - [ ] Tinjau DPA provider (retensi, pelatihan model, lokasi pemrosesan) lalu
       set `AI_PROVIDER` dan `AI_PROVIDER_KEY` di secret manager.
-- [ ] Ganti penyimpanan sesi dan rate limit in-memory dengan Redis agar
-      konsisten di banyak instance.
+- [x] Sediakan penyimpanan sesi dan rate limit bersama (Redis-compatible REST)
+      agar konsisten di banyak instance; isi `SESSION_STORE_URL` +
+      `SESSION_STORE_TOKEN`. Lihat `docs/DEPLOYMENT.md`.
 - [ ] Verifikasi nomor bantuan krisis dan isi ledger.
 - [ ] Aktifkan HTTPS dan pastikan `Strict-Transport-Security` terkirim.
 - [ ] Siapkan monitoring error tanpa mencatat isi percakapan.
@@ -158,8 +159,9 @@ Sebelum deploy publik:
 
 ## Batasan yang diketahui
 
-- Sesi dan rate limit disimpan di memori proses; restart atau multiple
-  instance akan mengosongkannya.
+- Sesi dan rate limit memakai in-memory secara default. Untuk multi-instance,
+  isi `SESSION_STORE_URL` (endpoint Redis REST); tanpa itu, restart atau
+  beberapa instance akan mengosongkan/memisahkan state.
 - Action Plan dibentuk secara deterministik dari topik percakapan, belum
   memanggil provider untuk output terstruktur.
 - Daftar resource krisis kosong sampai verifikasi selesai.
