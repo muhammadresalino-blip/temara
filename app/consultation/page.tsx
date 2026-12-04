@@ -286,13 +286,13 @@ export default function ConsultationPage() {
                 type="button"
                 onClick={startSession}
                 disabled={starting}
-                className="flex-1 rounded-lg bg-primary px-5 py-3 font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-lg bg-primary px-5 py-3 font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 btn-focus"
               >
                 {starting ? "Menyiapkan sesi..." : "Saya mengerti, mulai"}
               </button>
               <Link
                 href="/"
-                className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft"
+                className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft btn-focus"
               >
                 Kembali ke beranda
               </Link>

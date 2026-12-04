@@ -126,7 +126,7 @@ export default function ActionPlanPage() {
           )}
           <Link
             href="/consultation"
-            className="mt-6 inline-block rounded-lg bg-primary px-5 py-3 text-white hover:bg-primary-hover"
+            className="mt-6 inline-block rounded-lg bg-primary px-5 py-3 text-white hover:bg-primary-hover btn-focus"
           >
             Mulai konsultasi
           </Link>

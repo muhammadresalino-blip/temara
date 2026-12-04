@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "@/components/Markdown";
+import EducationSearch from "@/components/EducationSearch";
+import { getEducationTopics } from "@/lib/education";
 
 // Static categories - in production these would come from the education module
 const CATEGORIES = [
@@ -34,6 +36,8 @@ export default function EducationArticlePage({
     content: "",
   };
 
+  const topics = getEducationTopics();
+
   return (
     <div className="flex flex-1 justify-center bg-background px-4 py-10">
       <main id="main-content" className="w-full max-w-2xl">
@@ -53,6 +57,8 @@ export default function EducationArticlePage({
           </p>
         )}
 
+        <EducationSearch topics={topics} />
+
         <article className="mt-6 rounded-xl border border-border bg-surface p-6">
           <Markdown content={article.content} />
         </article>
@@ -65,13 +71,13 @@ export default function EducationArticlePage({
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/consultation"
-            className="flex-1 rounded-lg bg-primary px-5 py-3 text-center font-medium text-white hover:bg-primary-hover"
+            className="flex-1 rounded-lg bg-primary px-5 py-3 text-center font-medium text-white hover:bg-primary-hover btn-focus"
           >
             Mulai konsultasi anonim
           </Link>
           <Link
             href="/education"
-            className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft"
+            className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft btn-focus"
           >
             Baca topik lain
           </Link>

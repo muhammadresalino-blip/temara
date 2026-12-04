@@ -1,6 +1,10 @@
 import Link from "next/link";
+import EducationSearch from "@/components/EducationSearch";
+import { getEducationTopics } from "@/lib/education";
 
 export default function EducationPage() {
+  const topics = getEducationTopics();
+
   return (
     <div className="flex flex-1 justify-center bg-background px-4 py-10">
       <main id="main-content" className="w-full max-w-3xl">
@@ -12,6 +16,8 @@ export default function EducationPage() {
           Materi singkat yang bisa dibaca kapan saja, tanpa akun dan tanpa sesi.
         </p>
 
+        <EducationSearch topics={topics} />
+
         <p className="mt-8 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm text-text">
           <strong>Catatan:</strong> Konten ini bersifat edukatif saja dan bukan
           pengganti diagnosis atau konsultasi medis. Jika kamu berada dalam
@@ -21,7 +27,7 @@ export default function EducationPage() {
 
         <Link
           href="/"
-          className="mt-6 inline-block rounded-lg border border-border px-5 py-3 text-sm text-text hover:bg-accent-soft"
+          className="mt-6 inline-block rounded-lg border border-border px-5 py-3 text-sm text-text hover:bg-accent-soft btn-focus"
         >
           Kembali ke beranda
         </Link>

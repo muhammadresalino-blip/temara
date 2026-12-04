@@ -94,13 +94,13 @@ export default function PrivacyPage() {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/consultation"
-            className="flex-1 rounded-lg bg-primary px-5 py-3 text-center font-medium text-white hover:bg-primary-hover"
+            className="flex-1 rounded-lg bg-primary px-5 py-3 text-center font-medium text-white hover:bg-primary-hover btn-focus"
           >
             Saya mengerti, mulai konsultasi
           </Link>
           <Link
             href="/"
-            className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft"
+            className="flex-1 rounded-lg border border-border px-5 py-3 text-center text-text hover:bg-accent-soft btn-focus"
           >
             Kembali ke beranda
           </Link>

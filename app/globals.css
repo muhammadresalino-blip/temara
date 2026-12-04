@@ -93,6 +93,25 @@ body {
   border-radius: 6px;
 }
 
+/* Explicit focus ring for screen readers (WCAG 2.4.11). */
+.focus-ring {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Minimum touch target for interactive elements (WCAG 2.5.5). */
+.btn-focus {
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.btn-focus-sm {
+  min-height: 2rem;
+  min-width: 2rem;
+  padding: 0.5rem;
+}
+
 /* Skip link, visible only when focused (WCAG 2.4.1). */
 .skip-link {
   position: absolute;

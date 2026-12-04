@@ -99,3 +99,27 @@ export function getEducationArticle(slug: string): Payload | null {
 export function loadArticle(slug: string): Payload | null {
   return getEducationArticle(slug);
 }
+
+/**
+ * Mengambil daftar topik edukasi dengan summary dan keywords untuk search.
+ */
+export function getEducationTopics(): EducationTopic[] {
+  const catalog = getEducationCatalog();
+
+  return catalog.map((article) => ({
+    slug: article.id,
+    title: article.title,
+    summary: "", // Summary will be fetched from markdown files in production
+    keywords: [],
+    lastReviewed: article.lastReviewed,
+  }));
+}
+
+// Type for EducationSearch compatibility
+export type EducationTopic = {
+  slug: string;
+  title: string;
+  summary: string;
+  keywords: string[];
+  lastReviewed: string;
+};
