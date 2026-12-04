@@ -80,6 +80,34 @@ function buildRequest(
 }
 
 describe("POST /api/v1/sessions", () => {
+  it("ignores a client-supplied session id (session fixation)", async () => {
+    const response = await createSessionRoute(
+      new Request("http://localhost/api/v1/sessions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": nextIp(),
+        },
+        body: JSON.stringify({
+          privacyNoticeAccepted: true,
+          sessionId: "attacker-chosen-credential",
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const cookie = cookieHeader(response);
+    expect(cookie).not.toContain("attacker-chosen-credential");
+
+    // The chosen value was never registered as a session.
+    const probe = await getSessionRoute(
+      new Request("http://localhost/api/v1/sessions/current", {
+        headers: { cookie: "temara_session=attacker-chosen-credential" },
+      })
+    );
+    expect(probe.status).toBe(410);
+  });
+
   it("requires explicit privacy-notice consent", async () => {
     const response = await createSessionRoute(
       new Request("http://localhost/api/sessions", {

@@ -235,6 +235,20 @@ describe("POST /api/v1/consultations/messages", () => {
 });
 
 describe("POST /api/v1/consultations/continue", () => {
+  it("rejects requests without an active session", async () => {
+    const response = await continueRoute(
+      post(
+        "/api/v1/consultations/continue",
+        { intent: "continue" },
+        { ip: nextIp() }
+      )
+    );
+    const data = await response.json();
+
+    expect(response.status).toBe(410);
+    expect(data.error.code).toBe("SESSION_EXPIRED");
+  });
+
   it("refuses to skip the opening without a user message", async () => {
     const { cookie, ip } = await createTestSession();
 

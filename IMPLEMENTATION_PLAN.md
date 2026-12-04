@@ -567,27 +567,40 @@ Pekerjaan:
 - Hapus alias lama hanya setelah frontend 100% v1 dan disetujui (D6).
 - Perbarui README/DEVELOPMENT agar sesuai kode.
 
-File: `tests/security/*.test.ts`, `tests/api/contract.test.ts`,
-`README.md`, `docs/DEVELOPMENT.md`.
+File: `tests/api/*.test.ts`, `tests/http/error-envelope.test.ts`,
+`tests/safety/crisis.test.ts`, `README.md`, `docs/DEVELOPMENT.md`.
 
 Acceptance: seluruh matriks lulus; tidak ada isi pesan di log; tidak ada API key
 di bundle/respons; kontrak cocok dengan `API.md`.
 
 Risiko: alias dihapus terlalu cepat → hapus hanya setelah verifikasi. Ukuran: M.
 
-Status: **Selesai (D6)**.
+Status: **Selesai**.
 
-**Bukti:**
-- Sesi, rate limit, akses tanpa sesi, prompt injection, krisis, dan log privacy
-  diuji di `tests/api/` dan `tests/security`/`tests/safety`.
-- `requestId`, error envelope, cookie, dan status code diuji di
-  `tests/http/error-envelope.test.ts` serta tes API v1.
+**Matriks bukti:**
+- Session fixation/expiry — `tests/api/routes.test.ts` (id dari klien diabaikan,
+  cookie query ditolak) dan `tests/unit/session.test.ts` (idle/absolut,
+  refresh tidak menghidupkan ulang).
+- Akses tanpa sesi — `tests/api/routes.test.ts`,
+  `tests/api/consultation.test.ts` (messages + continue), dan
+  `tests/api/action-plan.test.ts`.
+- Rate limit — `tests/api/routes.test.ts`, `tests/api/consultation.test.ts`,
+  `tests/api/action-plan.test.ts`.
+- Body oversized — `tests/http/error-envelope.test.ts` dan tes API pesan.
+- Prompt injection / output validation / crisis — `tests/safety/crisis.test.ts`
+  dan `tests/api/consultation.test.ts`.
+- Secret exposure — `tests/ai/providers.test.ts` (key tidak masuk body) dan
+  `tests/api/health.test.ts` (respons tanpa nama provider/endpoint).
+- Log privacy — `tests/api/consultation.test.ts` (spy seluruh level console).
+- Kontrak v1 — `tests/http/error-envelope.test.ts` dan tes API v1.
+
+**Bukti D6:**
 - Frontend 100% memakai `/api/v1`; alias `/api/sessions`, `/api/chat`, dan
   `/api/action-plan` dihapus. Handler sesi dipusatkan di
   `modules/session/http.ts`.
 - `README`/`docs/DEVELOPMENT.md` tidak lagi mencantumkan alias lama.
 - Build hanya mengekspos route v1 (plus `/api/health`).
-- 325 tes lulus, lint dan typecheck bersih.
+- 327 tes lulus, lint dan typecheck bersih.
 
 ### Fase 10 — Kesiapan produksi
 
