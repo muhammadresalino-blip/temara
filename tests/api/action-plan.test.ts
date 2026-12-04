@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { POST as createSessionRoute } from "@/app/api/v1/sessions/route";
 import { POST as actionPlansRoute } from "@/app/api/v1/action-plans/route";
-import { POST as legacyActionPlanRoute } from "@/app/api/action-plan/route";
 import { POST as messagesRoute } from "@/app/api/v1/consultations/messages/route";
 
 let ipCounter = 0;
@@ -143,33 +142,5 @@ describe("POST /api/v1/action-plans", () => {
     }
 
     expect(lastStatus).toBe(429);
-  });
-});
-
-describe("legacy /api/action-plan adapter", () => {
-  it("keeps the old response shape while using the new plan", async () => {
-    const { cookie, ip } = await createTestSession();
-
-    const response = await legacyActionPlanRoute(
-      post("/api/action-plan", { generate: true }, { cookie, ip })
-    );
-    const data = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(data.state).toBe("READY");
-    expect(data.plan.title).toBe("Rencana Langkah Awal");
-    expect(data.plan.actions.length).toBeLessThanOrEqual(3);
-  });
-
-  it("still supports cancelling generation", async () => {
-    const { cookie, ip } = await createTestSession();
-
-    const response = await legacyActionPlanRoute(
-      post("/api/action-plan", { generate: false }, { cookie, ip })
-    );
-    const data = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(data.state).toBe("CANCELLED");
   });
 });

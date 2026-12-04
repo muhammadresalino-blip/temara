@@ -17,15 +17,15 @@ import { clearSessionCookie, setSessionCookie } from "@/lib/session-cookie";
 import { OPENING_MESSAGE } from "@/modules/consultation/types";
 
 /**
- * Session routes. The credential travels only in the HttpOnly cookie, never in
- * the response body or a URL (Security.md §3).
+ * HTTP handlers for the v1 session endpoints.
  *
- * Legacy paths (`/api/sessions`) and v1 paths (`/api/v1/sessions`) share these
- * handlers until the frontend migration is complete (D6).
+ * The credential travels only in the HttpOnly cookie, never in the response
+ * body or a URL (Security.md §3). Both `/api/v1/sessions` and
+ * `/api/v1/sessions/current` are thin route wrappers around these functions.
  */
 
-/** POST /api/sessions — create an anonymous session after consent. */
-export async function POST(request: Request) {
+/** POST /api/v1/sessions — create an anonymous session after consent. */
+export async function handleSessionCreate(request: Request) {
   const body = await readJsonBody(request);
   if (!body.ok) {
     return jsonError(request, body.code, body.message, body.status);
@@ -81,11 +81,12 @@ export async function POST(request: Request) {
 }
 
 /**
- * GET /api/sessions — lightweight validity check for the current cookie.
+ * GET /api/v1/sessions/current — validity check for the current cookie.
  * Query-string credentials are deliberately ignored.
  */
-export async function GET(request: Request) {
-  const validated = await validateSession(getSessionId(request));
+export async function handleSessionCurrent(request: Request) {
+  const sessionId = getSessionId(request);
+  const validated = await validateSession(sessionId);
 
   if (!validated.valid || !validated.sessionData) {
     return jsonError(
@@ -96,9 +97,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const context = await getConsultationContext(
-    getSessionId(request) ?? ""
-  );
+  const context = await getConsultationContext(sessionId ?? "");
 
   return NextResponse.json({
     status: "active",
@@ -109,10 +108,10 @@ export async function GET(request: Request) {
 }
 
 /**
- * DELETE /api/sessions — end the current session and clear the cookie.
- * The session is identified only by the cookie.
+ * DELETE /api/v1/sessions/current — end the current session and clear the
+ * cookie. The session is identified only by the cookie.
  */
-export async function DELETE(request: Request) {
+export async function handleSessionDelete(request: Request) {
   const sessionId = getSessionId(request);
 
   if (sessionId) {

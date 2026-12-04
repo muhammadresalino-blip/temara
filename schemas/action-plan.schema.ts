@@ -32,11 +32,6 @@ export const actionPlanRequestSchema = z.object({
   intent: z.literal("generate"),
 });
 
-/** Legacy `/api/action-plan` request shape kept while the alias exists. */
-export const legacyActionPlanRequestSchema = z
-  .object({ generate: z.boolean().optional() })
-  .optional();
-
 export type ActionPlan = z.infer<typeof actionPlanSchema>;
 export type ActionPlanAction = z.infer<typeof actionItemSchema>;
 

@@ -21,7 +21,9 @@ Business Flow, Design, OpenCode, dan Agend.
 | F5 — Safety hardening | Selesai | `bf40ea2` |
 | F6 — Action Plan sesuai kontrak | Selesai | `e38a532` |
 | F7 — Education API dan kualitas konten | Selesai | `d23332f` |
-| F8–F10 | Belum dimulai | — |
+| F8 — UI, desain, dan aksesibilitas | Selesai | — |
+| F9 — QA keamanan dan kontrak | Selesai (D6) | — |
+| F10 — Kesiapan produksi | Belum dimulai (D7/D8) | — |
 
 ---
 
@@ -532,6 +534,17 @@ lulus; visual konsisten dengan keputusan D1.
 Risiko: perubahan token memengaruhi tes kontras → perbarui tes token bersamaan.
 Ukuran: M.
 
+Status: **Selesai** — 18/18 tes a11y lulus.
+
+**Bukti:**
+- `.btn-focus` (min-height 2.5rem ≈ 44px) dan `.focus-ring` / `:focus-visible`
+  di `app/globals.css`.
+- Tes a11y mencakup heading, label form, live region, target sentuh, 360px, dan
+  urutan Tab.
+- `tests/setup.ts` memanggil `cleanup()` setelah setiap tes; sebelumnya render
+  menumpuk dan membuat tes Tab gagal palsu.
+- D1 dipertahankan: Bricolage Grotesque + Figtree dan token `#256b68`/`#f7fafc`.
+
 ### Fase 9 — QA keamanan dan kontrak
 
 Tujuan: Milestone 9 dan `Security.md` §11.
@@ -551,6 +564,20 @@ Acceptance: seluruh matriks lulus; tidak ada isi pesan di log; tidak ada API key
 di bundle/respons; kontrak cocok dengan `API.md`.
 
 Risiko: alias dihapus terlalu cepat → hapus hanya setelah verifikasi. Ukuran: M.
+
+Status: **Selesai (D6)**.
+
+**Bukti:**
+- Sesi, rate limit, akses tanpa sesi, prompt injection, krisis, dan log privacy
+  diuji di `tests/api/` dan `tests/security`/`tests/safety`.
+- `requestId`, error envelope, cookie, dan status code diuji di
+  `tests/http/error-envelope.test.ts` serta tes API v1.
+- Frontend 100% memakai `/api/v1`; alias `/api/sessions`, `/api/chat`, dan
+  `/api/action-plan` dihapus. Handler sesi dipusatkan di
+  `modules/session/http.ts`.
+- `README`/`docs/DEVELOPMENT.md` tidak lagi mencantumkan alias lama.
+- Build hanya mengekspos route v1 (plus `/api/health`).
+- 306 tes lulus, lint dan typecheck bersih.
 
 ### Fase 10 — Kesiapan produksi
 

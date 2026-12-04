@@ -1,13 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { POST as createSessionRoute } from "@/app/api/sessions/route";
+import { POST as createSessionRoute } from "@/app/api/v1/sessions/route";
 import {
   GET as getCurrentSessionRoute,
   DELETE as endCurrentSessionRoute,
 } from "@/app/api/v1/sessions/current/route";
 import { POST as messagesRoute } from "@/app/api/v1/consultations/messages/route";
 import { POST as continueRoute } from "@/app/api/v1/consultations/continue/route";
-import { POST as legacyChatRoute } from "@/app/api/chat/route";
-import { POST as actionPlanRoute } from "@/app/api/action-plan/route";
+import { POST as actionPlanRoute } from "@/app/api/v1/action-plans/route";
 
 let ipCounter = 0;
 function nextIp(): string {
@@ -180,7 +179,7 @@ describe("POST /api/v1/consultations/messages", () => {
     expect(afterData.consultation.nextAction).toBe("crisis");
 
     const plan = await actionPlanRoute(
-      post("/api/action-plan", { generate: true }, { cookie, ip })
+      post("/api/v1/action-plans", { intent: "generate" }, { cookie, ip })
     );
     const planData = await plan.json();
     expect(planData.state).toBe("CRISIS");
@@ -337,35 +336,5 @@ describe("session exposure", () => {
       })
     );
     expect(after.status).toBe(410);
-  });
-});
-
-describe("legacy /api/chat adapter", () => {
-  it("keeps the old response keys while using the guided service", async () => {
-    const { cookie, ip } = await createTestSession();
-
-    const response = await legacyChatRoute(
-      post("/api/chat", { message: "Aku kewalahan dengan pekerjaan" }, { cookie, ip })
-    );
-    const data = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(data.state).toBe("ACTIVE");
-    expect(typeof data.reply).toBe("string");
-    expect(data.consultation.stage).toBe("understanding");
-    expect(data.sessionId).toBeUndefined();
-  });
-
-  it("maps crisis to the legacy state", async () => {
-    const { cookie, ip } = await createTestSession();
-
-    const response = await legacyChatRoute(
-      post("/api/chat", { message: "aku mau bunuh diri" }, { cookie, ip })
-    );
-    const data = await response.json();
-
-    expect(data.state).toBe("CRISIS");
-    expect(data.showActionPlan).toBe(false);
-    expect(data.safety.status).toBe("crisis");
   });
 });

@@ -7,19 +7,18 @@
  */
 
 import { describe, it, expect } from "vitest";
-import * as sessionsRoute from "@/app/api/sessions/route";
+import * as sessionsRoute from "@/app/api/v1/sessions/route";
+import { POST as createSessionRoute } from "@/app/api/v1/sessions/route";
 import {
-  POST as createSessionRoute,
   GET as getSessionRoute,
   DELETE as endSessionRoute,
-} from "@/app/api/sessions/route";
-import { POST as createV1SessionRoute } from "@/app/api/v1/sessions/route";
-import {
-  GET as getV1CurrentRoute,
-  DELETE as endV1SessionRoute,
 } from "@/app/api/v1/sessions/current/route";
-import { POST as chatRoute } from "@/app/api/chat/route";
-import { POST as actionPlanRoute } from "@/app/api/action-plan/route";
+import { POST as chatRoute } from "@/app/api/v1/consultations/messages/route";
+import { POST as actionPlanRoute } from "@/app/api/v1/action-plans/route";
+
+const createV1SessionRoute = createSessionRoute;
+const getV1CurrentRoute = getSessionRoute;
+const endV1SessionRoute = endSessionRoute;
 
 let ipCounter = 0;
 function nextIp(): string {
@@ -80,7 +79,7 @@ function buildRequest(
   });
 }
 
-describe("POST /api/sessions", () => {
+describe("POST /api/v1/sessions", () => {
   it("requires explicit privacy-notice consent", async () => {
     const response = await createSessionRoute(
       new Request("http://localhost/api/sessions", {
@@ -127,7 +126,7 @@ describe("POST /api/sessions", () => {
   });
 });
 
-describe("GET /api/sessions", () => {
+describe("GET /api/v1/sessions/current", () => {
   it("ignores a credential supplied in the query string", async () => {
     const { sessionId, ip } = await createTestSession();
 
@@ -161,7 +160,7 @@ describe("GET /api/sessions", () => {
   });
 });
 
-describe("POST /api/chat", () => {
+describe("POST /api/v1/consultations/messages", () => {
   it("rejects requests without an active session", async () => {
     const response = await chatRoute(
       buildRequest("/api/chat", { message: "halo" })
@@ -203,14 +202,18 @@ describe("POST /api/chat", () => {
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.state).toBe("CRISIS");
+    expect(data.safety.status).toBe("crisis");
     expect(data.showActionPlan).toBe(false);
     expect(Array.isArray(data.resources)).toBe(true);
-    expect(data.reply).not.toContain("bunuh diri");
+    expect(data.message).not.toContain("bunuh diri");
 
     // Once a session is in crisis, plan generation must stay suppressed.
     const planResponse = await actionPlanRoute(
-      buildRequest("/api/action-plan", { generate: true }, { sessionId, ip })
+      buildRequest(
+        "/api/v1/action-plans",
+        { intent: "generate" },
+        { sessionId, ip }
+      )
     );
     const planData = await planResponse.json();
     expect(planData.state).toBe("CRISIS");
@@ -230,11 +233,11 @@ describe("POST /api/chat", () => {
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.state).toBe("ACTIVE");
-    expect(typeof data.reply).toBe("string");
+    expect(data.safety.status).toBe("normal");
+    expect(typeof data.message).toBe("string");
     // The output guard must not replace an ordinary supportive reply.
-    expect(data.reply).toContain("Terima kasih sudah berbagi");
-    expect(data.reply).not.toContain("tidak dapat memberikan informasi");
+    expect(data.message).toContain("Terima kasih sudah berbagi");
+    expect(data.message).not.toContain("tidak dapat memberikan informasi");
   });
 
   it("applies the per-session rate limit", async () => {
@@ -256,10 +259,10 @@ describe("POST /api/chat", () => {
   });
 });
 
-describe("POST /api/action-plan", () => {
+describe("POST /api/v1/action-plans", () => {
   it("requires an active session", async () => {
     const response = await actionPlanRoute(
-      buildRequest("/api/action-plan", { generate: true })
+      buildRequest("/api/v1/action-plans", { intent: "generate" })
     );
 
     expect(response.status).toBe(410);
@@ -269,32 +272,40 @@ describe("POST /api/action-plan", () => {
     const { sessionId, ip } = await createTestSession();
 
     const response = await actionPlanRoute(
-      buildRequest("/api/action-plan", { generate: true }, { sessionId, ip })
+      buildRequest(
+        "/api/v1/action-plans",
+        { intent: "generate" },
+        { sessionId, ip }
+      )
     );
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.state).toBe("READY");
-    expect(data.plan.title).toBe("Rencana Langkah Awal");
-    expect(Array.isArray(data.plan.actions)).toBe(true);
-    expect(data.plan.actions.length).toBeLessThanOrEqual(3);
-    expect(data.plan.professionalSupport).toBeNull();
-    expect(data.plan.disclaimer).toContain("bukan diagnosis");
+    expect(data.actionPlan.title).toBe("Rencana Langkah Awal");
+    expect(Array.isArray(data.actionPlan.actions)).toBe(true);
+    expect(data.actionPlan.actions.length).toBeLessThanOrEqual(3);
+    expect(data.actionPlan.professionalSupport).toBeNull();
+    expect(data.actionPlan.disclaimer).toContain("bukan diagnosis");
   });
 
-  it("cancels plan generation when asked", async () => {
+  it("rejects an intent other than generate", async () => {
     const { sessionId, ip } = await createTestSession();
 
     const response = await actionPlanRoute(
-      buildRequest("/api/action-plan", { generate: false }, { sessionId, ip })
+      buildRequest(
+        "/api/v1/action-plans",
+        { intent: "cancel" },
+        { sessionId, ip }
+      )
     );
 
+    expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.state).toBe("CANCELLED");
+    expect(data.error.code).toBe("INVALID_REQUEST");
   });
 });
 
-describe("DELETE /api/sessions", () => {
+describe("DELETE /api/v1/sessions/current", () => {
   it("ends the session and clears the cookie", async () => {
     const { sessionId, ip } = await createTestSession();
 

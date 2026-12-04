@@ -14,10 +14,7 @@ import {
 } from "@/schemas/consultation.schema";
 import { continueConsultation, respondToMessage } from "./service";
 
-/**
- * Shared HTTP layer for the consultation endpoints. The v1 routes use it
- * directly; the legacy `/api/chat` route adapts the response shape.
- */
+/** Shared HTTP layer for the v1 consultation endpoints. */
 
 const NO_STORE = { "cache-control": "no-store" };
 

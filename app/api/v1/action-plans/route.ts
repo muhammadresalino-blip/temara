@@ -7,5 +7,5 @@ import { handleActionPlanRequest } from "@/modules/action-plan/http";
  * cookie, and the plan is returned to the browser only (API.md §7).
  */
 export async function POST(request: Request) {
-  return handleActionPlanRequest(request, "v1");
+  return handleActionPlanRequest(request);
 }

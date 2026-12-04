@@ -1,5 +1,9 @@
+import { handleSessionCreate } from "@/modules/session/http";
+
 /**
  * POST /api/v1/sessions
- * Shares the implementation with the legacy route until the alias is removed.
+ * Creates an anonymous session after the privacy notice is accepted.
  */
-export { POST } from "@/app/api/sessions/route";
+export async function POST(request: Request) {
+  return handleSessionCreate(request);
+}

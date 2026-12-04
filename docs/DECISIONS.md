@@ -78,6 +78,9 @@ kerusakan selama migrasi.
 
 **Konsekuensi:** Setiap alias wajib memiliki tes kontrak yang sama.
 
+**Status:** Selesai pada Fase 9. Frontend 100% memakai `/api/v1`, alias lama
+telah dihapus, dan tes API memanggil route v1 secara langsung.
+
 ## D7 — Redis
 
 **Keputusan:** Redis ditunda sampai Fase 10. Interface `SessionStore`

@@ -23,7 +23,7 @@ dengan AI. Tanpa akun, tanpa pembayaran, tanpa riwayat percakapan yang disimpan.
 | Action Plan | Dihitung dari konteks sementara, tidak disimpan di server; pengguna dapat menyalin/mengunduh dari browser. |
 | Log | Tidak ada isi pesan, prompt, atau kunci API yang dicatat. |
 
-Menutup sesi (`DELETE /api/v1/sessions/current`, alias `DELETE /api/sessions`)
+Menutup sesi (`DELETE /api/v1/sessions/current`)
 langsung menghapus konteks dan cookie. Credential hanya dibaca dari cookie;
 query `?id=` dan `sessionId` di body tidak diterima.
 
@@ -80,13 +80,12 @@ npm run test:watch # Vitest mode watch
 | `/education` | static | Katalog materi edukasi. |
 | `/education/[category]` | static | Artikel Markdown; slug divalidasi di `proxy.ts`. |
 | `/privacy` | static | Pemberitahuan privasi dan keselamatan. |
-| `POST /api/v1/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`); credential hanya di cookie. Alias lama: `POST /api/sessions`. |
-| `GET /api/v1/sessions/current` | API | Status sesi dan tahap konsultasi dari cookie. Alias lama: `GET /api/sessions`. |
-| `DELETE /api/v1/sessions/current` | API | Mengakhiri sesi dan menghapus cookie. Alias lama: `DELETE /api/sessions`. |
+| `POST /api/v1/sessions` | API | Membuat sesi (wajib `privacyNoticeAccepted: true`); credential hanya di cookie. |
+| `GET /api/v1/sessions/current` | API | Status sesi dan tahap konsultasi dari cookie. |
+| `DELETE /api/v1/sessions/current` | API | Mengakhiri sesi dan menghapus cookie. |
 | `POST /api/v1/consultations/messages` | API | Pesan → krisis → tahap adaptif → provider → filter output; satu pertanyaan utama. |
 | `POST /api/v1/consultations/continue` | API | Maju satu tahap bila konteks mencukupi; tidak memaksa lompat tahap. |
-| `POST /api/chat` | API | Alias lama untuk `/api/v1/consultations/messages` (bentuk respons lama). |
-| `POST /api/v1/action-plans` | API | Action Plan sesuai `API.md` §7: maksimal 3 langkah, ditekan saat krisis, tidak dipersistensi. Alias lama: `POST /api/action-plan`. |
+| `POST /api/v1/action-plans` | API | Action Plan sesuai `API.md` §7: maksimal 3 langkah, ditekan saat krisis, tidak dipersistensi. |
 | `GET /api/health` | API | Liveness probe tanpa detail konfigurasi. Alias: `GET /api/v1/health`. |
 
 ## Arsitektur keamanan
