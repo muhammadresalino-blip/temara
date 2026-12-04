@@ -21,8 +21,8 @@ Business Flow, Design, OpenCode, dan Agend.
 | F5 — Safety hardening | Selesai | `bf40ea2` |
 | F6 — Action Plan sesuai kontrak | Selesai | `e38a532` |
 | F7 — Education API dan kualitas konten | Selesai | `d23332f` |
-| F8 — UI, desain, dan aksesibilitas | Selesai | — |
-| F9 — QA keamanan dan kontrak | Selesai (D6) | — |
+| F8 — UI, desain, dan aksesibilitas | Selesai | `544b906` |
+| F9 — QA keamanan dan kontrak | Selesai (D6) | `cdf11a7` |
 | F10 — Kesiapan produksi | Belum dimulai (D7/D8) | — |
 
 ---
@@ -513,6 +513,12 @@ Status: **Selesai** — Commit `d23332f`.
 - No unverified crisis numbers
 - Education works without AI provider
 
+**Koreksi (F9):** Loader di `lib/education.ts` sebelumnya masih stub, sehingga
+halaman artikel merender konten kosong dan `GET /api/v1/education/[slug]`
+mengembalikan `null`. Diperbaiki pada commit `30d1020`: loader membaca
+`content/education/*.md`, API katalog mengembalikan `{ items }` sesuai `API.md`,
+detail 404 memakai error envelope, dan keenam halaman artikel diprerender.
+
 ### Fase 8 — UI, desain, dan aksesibilitas
 
 Tujuan: Milestone 8 dan konsistensi lintas halaman.
@@ -577,7 +583,7 @@ Status: **Selesai (D6)**.
   `modules/session/http.ts`.
 - `README`/`docs/DEVELOPMENT.md` tidak lagi mencantumkan alias lama.
 - Build hanya mengekspos route v1 (plus `/api/health`).
-- 306 tes lulus, lint dan typecheck bersih.
+- 315 tes lulus, lint dan typecheck bersih.
 
 ### Fase 10 — Kesiapan produksi
 
