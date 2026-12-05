@@ -44,6 +44,18 @@ describe("GET /api/health", () => {
     expect(text).not.toContain("anthropic.com");
   });
 
+  it("marks a production mock as degraded so it is never presented as real AI", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AI_PROVIDER", "mock");
+    resetConfigCache();
+
+    const response = await healthRoute();
+    const data = await response.json();
+
+    expect(data.status).toBe("ok");
+    expect(data.services.aiProvider).toBe("degraded");
+  });
+
   it("reports a configured real provider as degraded when no key is present", async () => {
     vi.stubEnv("AI_PROVIDER", "openai");
     vi.stubEnv("AI_API_KEY", "");

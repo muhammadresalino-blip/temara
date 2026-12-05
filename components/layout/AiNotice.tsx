@@ -1,4 +1,8 @@
+import { isDemoMode } from "@/ai/provider-config";
+
 export default function AiNotice() {
+  const demoMode = isDemoMode();
+
   return (
     <section
       aria-label="Tentang Temara"
@@ -13,6 +17,12 @@ export default function AiNotice() {
           layanan darurat. Untuk orang dewasa. Jika kamu butuh bantuan langsung,
           lihat bagian keselamatan di bawah.
         </p>
+        {demoMode && (
+          <p className="max-w-[70ch] text-sm font-medium text-warning">
+            Mode demo: balasan konsultasi dibuat oleh simulator lokal, bukan model
+            AI sungguhan.
+          </p>
+        )}
       </div>
     </section>
   );

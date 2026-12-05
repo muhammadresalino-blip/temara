@@ -38,9 +38,18 @@ export default function ConsultationPage() {
   const [resources, setResources] = useState<CrisisResource[]>([]);
   const [expired, setExpired] = useState(false);
   const [stage, setStage] = useState<string>("opening");
+  const [demoMode, setDemoMode] = useState(false);
+  const [retryMessage, setRetryMessage] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+
+  const userTurnCount = messages.filter(
+    (message) => message.role === "user"
+  ).length;
+  const planReady =
+    userTurnCount >= 2 &&
+    (stage === "recommendation" || stage === "action_plan");
 
   // Keep the latest message in view without stealing focus.
   useEffect(() => {
@@ -81,8 +90,10 @@ export default function ConsultationPage() {
           ? data.consultationStage
           : "opening"
       );
+      setDemoMode(data?.demoMode === true);
       setConsented(true);
       setExpired(false);
+      setRetryMessage(null);
       requestAnimationFrame(() => inputRef.current?.focus());
     } catch {
       setError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
@@ -91,15 +102,17 @@ export default function ConsultationPage() {
     }
   }
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = input.trim();
+  async function deliverMessage(text: string, appendUser: boolean) {
     if (!text || sending) return;
 
-    setMessages((prev) => [...prev, { role: "user", content: text }]);
-    setInput("");
+    if (appendUser) {
+      setMessages((prev) => [...prev, { role: "user", content: text }]);
+      setInput("");
+    }
+
     setSending(true);
     setError(null);
+    setRetryMessage(null);
 
     try {
       const response = await fetch("/api/v1/consultations/messages", {
@@ -115,6 +128,8 @@ export default function ConsultationPage() {
           setExpired(true);
           setError("Sesi telah berakhir. Mulai sesi baru untuk melanjutkan.");
         } else {
+          // Keep the optimistic user bubble so retry does not duplicate it.
+          setRetryMessage(text);
           setError(
             data?.error?.message ??
               "Layanan AI sementara tidak tersedia. Kamu tetap dapat membaca edukasi."
@@ -139,11 +154,25 @@ export default function ConsultationPage() {
         ]);
       }
     } catch {
+      setRetryMessage(text);
       setError(
-        "Koneksi terputus. Pesanmu tidak terkirim. Kamu tetap dapat membaca edukasi."
+        "Koneksi terputus. Pesanmu belum terkirim. Coba lagi tanpa menulis ulang."
       );
     } finally {
       setSending(false);
+    }
+  }
+
+  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text || sending) return;
+    await deliverMessage(text, true);
+  }
+
+  function retryLastMessage() {
+    if (retryMessage) {
+      void deliverMessage(retryMessage, false);
     }
   }
 
@@ -210,6 +239,8 @@ export default function ConsultationPage() {
       setResources([]);
       setExpired(false);
       setStage("opening");
+      setDemoMode(false);
+      setRetryMessage(null);
     }
   }
 
@@ -230,6 +261,16 @@ export default function ConsultationPage() {
             className="mt-4 rounded-lg border border-danger/40 bg-danger/5 p-4 text-sm text-danger"
           >
             {error}
+            {retryMessage && !expired && (
+              <button
+                type="button"
+                onClick={retryLastMessage}
+                disabled={sending}
+                className="mt-3 block rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {sending ? "Mencoba lagi..." : "Coba lagi"}
+              </button>
+            )}
             {expired && (
               <button
                 type="button"
@@ -302,6 +343,17 @@ export default function ConsultationPage() {
 
         {consented && (
           <section className="mt-6">
+            {demoMode && (
+              <div
+                role="status"
+                className="mb-4 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm text-text"
+              >
+                <span className="font-semibold text-warning">Mode demo. </span>
+                Balasan konsultasi saat ini dibuat oleh simulator lokal, bukan
+                model AI sungguhan. Jangan gunakan sebagai dasar keputusan medis.
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-text">
                 <p>Sesi aktif · otomatis berakhir setelah 30 menit tidak aktif</p>
@@ -446,16 +498,24 @@ export default function ConsultationPage() {
                 <button
                   type="button"
                   onClick={createPlan}
-                  disabled={
-                    planLoading ||
-                    crisis ||
-                    !messages.some((message) => message.role === "user")
+                  disabled={planLoading || crisis || !planReady}
+                  title={
+                    planReady
+                      ? undefined
+                      : "Ringkasan tersedia setelah beberapa giliran dan saat tahap rekomendasi."
                   }
                   className="flex-1 rounded-lg border border-primary px-5 py-3 font-medium text-primary hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {planLoading ? "Menyusun..." : "Buat ringkasan langkah"}
                 </button>
               </div>
+
+              {!crisis && !planReady && (
+                <p className="mt-2 text-xs text-muted-text">
+                  Ringkasan langkah tersedia setelah beberapa giliran percakapan,
+                  saat kamu dan Temara sudah punya cukup konteks.
+                </p>
+              )}
             </form>
 
             <p className="mt-4 text-xs text-muted-text">

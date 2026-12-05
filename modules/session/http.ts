@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isDemoMode } from "@/ai/provider-config";
 import {
   cleanupExpiredSessions,
   createSession,
@@ -65,6 +66,7 @@ export async function handleSessionCreate(request: Request) {
       status: "active",
       expiresAt: session.expiresAt,
     },
+    demoMode: isDemoMode(),
     consultationStage: "opening",
     // Server-owned opening copy; the client does not hardcode it.
     openingMessage: OPENING_MESSAGE,

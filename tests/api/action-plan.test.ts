@@ -82,6 +82,13 @@ describe("POST /api/v1/action-plans", () => {
         { cookie, ip }
       )
     );
+    await messagesRoute(
+      post(
+        "/api/v1/consultations/messages",
+        { message: "Aku minta saran, apa yang harus aku lakukan?" },
+        { cookie, ip }
+      )
+    );
 
     const response = await actionPlansRoute(
       post("/api/v1/action-plans", { intent: "generate" }, { cookie, ip })

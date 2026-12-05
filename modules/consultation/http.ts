@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AIProviderError } from "@/ai/contracts";
 import { getConfig } from "@/infrastructure/config/env";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
@@ -41,6 +42,40 @@ function rateLimitError(
   );
 }
 
+/**
+ * Maps a provider failure to a friendly, retryable envelope without leaking
+ * vendor detail. Unknown errors are treated as internal so a bug is not
+ * mislabelled as an AI outage (spec §34-35).
+ */
+function providerFailure(request: Request, error: unknown): Response {
+  if (error instanceof AIProviderError) {
+    if (error.code === "TIMEOUT") {
+      return jsonError(
+        request,
+        "AI_TIMEOUT",
+        "Layanan AI tidak merespons tepat waktu. Silakan coba lagi.",
+        503,
+        { "retry-after": "5" }
+      );
+    }
+
+    return jsonError(
+      request,
+      "AI_PROVIDER_UNAVAILABLE",
+      "Layanan AI sementara tidak tersedia. Silakan coba lagi.",
+      503,
+      { "retry-after": "10" }
+    );
+  }
+
+  return jsonError(
+    request,
+    "INTERNAL_ERROR",
+    "Terjadi kendala saat memproses pesanmu. Silakan coba lagi.",
+    500
+  );
+}
+
 export async function handleConsultationMessage(
   request: Request
 ): Promise<Response> {
@@ -70,14 +105,21 @@ export async function handleConsultationMessage(
     return rateLimitError(request, rate.resetAt);
   }
 
-  const result = await respondToMessage({
-    sessionId,
-    message: parsed.data.message,
-  });
+  try {
+    const result = await respondToMessage({
+      sessionId,
+      message: parsed.data.message,
+    });
 
-  await refreshSession(sessionId);
+    await refreshSession(sessionId);
 
-  return NextResponse.json(result, { headers: NO_STORE });
+    return NextResponse.json(result, { headers: NO_STORE });
+  } catch (error) {
+    // Keep the idle window alive: the user was active even if the provider
+    // failed. Nothing from the failed turn is persisted by the service.
+    await refreshSession(sessionId);
+    return providerFailure(request, error);
+  }
 }
 
 export async function handleConsultationContinue(

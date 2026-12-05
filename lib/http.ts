@@ -22,6 +22,7 @@ export type AppErrorCode =
   | "AI_TIMEOUT"
   | "OUTPUT_INVALID"
   | "SAFETY_FLOW_ACTIVE"
+  | "ACTION_PLAN_NOT_READY"
   | "INTERNAL_ERROR";
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;

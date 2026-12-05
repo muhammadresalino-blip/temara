@@ -1,4 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { resetAIOrchestratorForTests } from "@/ai/orchestrator";
+import { resetConfigCache } from "@/infrastructure/config/env";
 import { POST as createSessionRoute } from "@/app/api/v1/sessions/route";
 import {
   GET as getCurrentSessionRoute,
@@ -296,6 +298,50 @@ describe("POST /api/v1/consultations/continue", () => {
   });
 });
 
+describe("provider failure", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    resetConfigCache();
+    resetAIOrchestratorForTests();
+  });
+
+  it("returns a retryable 503 and does not persist the failed turn", async () => {
+    const { cookie, ip } = await createTestSession();
+
+    vi.stubEnv("AI_PROVIDER", "openai");
+    vi.stubEnv("AI_API_KEY", "test-key");
+    resetConfigCache();
+    resetAIOrchestratorForTests();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("nope", { status: 401 }))
+    );
+
+    const failed = await send(cookie, ip, "Aku kewalahan dengan pekerjaan");
+    expect(failed.status).toBe(503);
+    expect(failed.headers.get("retry-after")).toBe("10");
+    const failedData = await failed.json();
+    expect(failedData.error.code).toBe("AI_PROVIDER_UNAVAILABLE");
+    // No vendor detail or stack trace leaks through the envelope.
+    expect(JSON.stringify(failedData)).not.toContain("openai");
+
+    // Restore the mock provider: the failed turn left no user or assistant
+    // message behind, so a retry is counted as the first turn.
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    resetConfigCache();
+    resetAIOrchestratorForTests();
+
+    const retried = await send(cookie, ip, "Aku kewalahan dengan pekerjaan");
+    expect(retried.status).toBe(200);
+    const retriedData = await retried.json();
+    // The retry is still the first turn: the failed attempt advanced neither
+    // the context nor the message history.
+    expect(retriedData.consultation.stage).toBe("understanding");
+  });
+});
+
 describe("session exposure", () => {
   it("returns the server-owned opening message and stage", async () => {
     const ip = nextIp();
@@ -313,6 +359,9 @@ describe("session exposure", () => {
 
     expect(data.consultationStage).toBe("opening");
     expect(data.openingMessage).toContain("Selamat datang di Temara");
+    // The mock is a demo, never presented as a real AI provider.
+    expect(data.demoMode).toBe(true);
+    expect(data.aiProvider).toBeUndefined();
   });
 
   it("reports the current stage without exposing the summary", async () => {

@@ -156,9 +156,10 @@ export async function getAIHealth(): Promise<AIHealth> {
   const provider = getActiveProvider();
 
   if (provider === "mock") {
+    const isProduction = getConfig().isProduction;
     return {
       provider,
-      status: "ok",
+      status: isProduction ? "degraded" : "ok",
       configured: true,
       circuit: aiCircuitBreaker.isOpen() ? "open" : "closed",
     };

@@ -106,25 +106,6 @@ function deterministicReply(
   }
 }
 
-function providerFallbackReply(context: ConsultationContext): string {
-  switch (context.stage) {
-    case "understanding":
-      return "Terima kasih sudah berbagi. Saya di sini untuk mendengarkan. Apa hal yang paling terasa mengganggu saat ini?";
-    case "exploration":
-      return "Terima kasih sudah menceritakan lebih lanjut. Bagaimana situasi ini memengaruhi harimu?";
-    case "recommendation":
-      return "Dari ceritamu, langkah kecil yang mungkin membantu adalah memilih satu hal yang bisa kamu kendalikan hari ini, lalu memberi waktu istirahat singkat. Langkah kecil mana yang paling mungkin kamu coba?";
-    default:
-      return deterministicReply(context, {
-        adviceRequested: false,
-        actionPlanRequested: false,
-        correction: false,
-        confirmation: false,
-        closing: false,
-      });
-  }
-}
-
 function requiresQuestion(stage: ConsultationStage): boolean {
   return (
     stage === "opening" ||
@@ -164,16 +145,10 @@ async function generateReply(
 
   const systemPrompt = `${SAFE_SYSTEM_PROMPT}\n\n${buildStageInstruction(context)}`;
 
-  try {
-    return await callAIWithCircuitBreaker(
-      [...history, { role: "user", content: userMessage }],
-      { systemPrompt }
-    );
-  } catch {
-    // The chat still responds with a safe, generic continuation; education and
-    // crisis paths never depend on the provider.
-    return providerFallbackReply(context);
-  }
+  return await callAIWithCircuitBreaker(
+    [...history, { role: "user", content: userMessage }],
+    { systemPrompt }
+  );
 }
 
 export async function respondToMessage(input: {
@@ -219,11 +194,6 @@ export async function respondToMessage(input: {
     input.message,
   ]);
 
-  await appendMessage(input.sessionId, {
-    role: "user",
-    content: input.message,
-  });
-
   const raw = await generateReply(
     nextContext,
     signals,
@@ -244,18 +214,22 @@ export async function respondToMessage(input: {
     ]);
   }
 
-  await updateConsultationContext(input.sessionId, nextContext);
+  // Persist the turn only after the provider succeeded. A failed provider call
+  // throws before this point, leaving the session exactly as it was so the user
+  // can retry the same message without duplicating or losing context (§34).
+  await appendMessage(input.sessionId, {
+    role: "user",
+    content: input.message,
+  });
   await appendMessage(input.sessionId, {
     role: "assistant",
     content: finalised.reply,
   });
+  await updateConsultationContext(input.sessionId, nextContext);
 
   return {
     message: finalised.reply,
-    consultation: toConsultationTurn(
-      nextContext,
-      nextActionFor(nextContext)
-    ),
+    consultation: toConsultationTurn(nextContext, nextActionFor(nextContext)),
     safety: { status: "normal" },
   };
 }

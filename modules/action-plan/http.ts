@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp, getSessionId, jsonError, readJsonBody } from "@/lib/http";
 import {
+  getConsultationContext,
   getMessages,
   isCrisis,
   refreshSession,
@@ -77,6 +78,23 @@ export async function handleActionPlanRequest(
   // Crisis overrides the ordinary plan for the rest of the session.
   if (await isCrisis(sessionId)) {
     return NextResponse.json(buildCrisisReply(), { headers: NO_STORE });
+  }
+
+  // A plan is only meaningful after enough context and once the guided flow
+  // has reached a recommendation. The browser cannot bypass this gate because
+  // the decision uses server-owned session state (spec §5.6, §28).
+  const context = await getConsultationContext(sessionId);
+  const userTurnCount = context?.userTurnCount ?? 0;
+  const stage = context?.stage ?? "opening";
+  const stageReady = stage === "recommendation" || stage === "action_plan";
+
+  if (userTurnCount < 2 || !stageReady) {
+    return jsonError(
+      request,
+      "ACTION_PLAN_NOT_READY",
+      "Kita perlu mengenal ceritamu sedikit lebih dulu. Ceritakan lagi, lalu minta ringkasan saat sudah ada beberapa hal yang bisa dirangkum.",
+      409
+    );
   }
 
   const candidate = buildActionPlan(await getMessages(sessionId));

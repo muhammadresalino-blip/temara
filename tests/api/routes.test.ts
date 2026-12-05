@@ -79,6 +79,20 @@ function buildRequest(
   });
 }
 
+async function sendMessage(
+  sessionId: string,
+  ip: string,
+  message: string
+): Promise<Response> {
+  return chatRoute(
+    buildRequest(
+      "/api/v1/consultations/messages",
+      { message },
+      { sessionId, ip }
+    )
+  );
+}
+
 describe("POST /api/v1/sessions", () => {
   it("ignores a client-supplied session id (session fixation)", async () => {
     const response = await createSessionRoute(
@@ -296,8 +310,43 @@ describe("POST /api/v1/action-plans", () => {
     expect(response.status).toBe(410);
   });
 
+  it("refuses to build a plan before there is enough context", async () => {
+    const { sessionId, ip } = await createTestSession();
+
+    const empty = await actionPlanRoute(
+      buildRequest(
+        "/api/v1/action-plans",
+        { intent: "generate" },
+        { sessionId, ip }
+      )
+    );
+    expect(empty.status).toBe(409);
+    const emptyData = await empty.json();
+    expect(emptyData.error.code).toBe("ACTION_PLAN_NOT_READY");
+
+    await sendMessage(sessionId, ip, "aku merasa kewalahan dengan pekerjaan");
+
+    const oneTurn = await actionPlanRoute(
+      buildRequest(
+        "/api/v1/action-plans",
+        { intent: "generate" },
+        { sessionId, ip }
+      )
+    );
+    expect(oneTurn.status).toBe(409);
+    const oneTurnData = await oneTurn.json();
+    expect(oneTurnData.error.code).toBe("ACTION_PLAN_NOT_READY");
+  });
+
   it("returns a schema-valid plan with at most three actions", async () => {
     const { sessionId, ip } = await createTestSession();
+
+    await sendMessage(sessionId, ip, "aku merasa kewalahan dengan pekerjaan");
+    await sendMessage(
+      sessionId,
+      ip,
+      "Aku minta saran, apa yang harus aku lakukan?"
+    );
 
     const response = await actionPlanRoute(
       buildRequest(

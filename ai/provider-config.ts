@@ -67,6 +67,17 @@ export function getActiveProvider(): AiProviderName {
   return getConfig().aiProvider;
 }
 
+/**
+ * True whenever the configured provider is the built-in mock.
+ *
+ * The mock is a deterministic demo, not a real language model. The UI must label
+ * it and production health must report `degraded`; it must never be presented as
+ * a real AI service (spec §17).
+ */
+export function isDemoMode(): boolean {
+  return getActiveProvider() === "mock";
+}
+
 /** API key yang sudah diresolusi (AI_API_KEY, lalu alias AI_PROVIDER_KEY). */
 export function getProviderApiKey(): string | undefined {
   return getConfig().aiApiKey;
