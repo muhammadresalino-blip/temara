@@ -35,6 +35,7 @@ export default function ConsultationPage() {
   const [planLoading, setPlanLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [crisis, setCrisis] = useState(false);
+  const [needsAttention, setNeedsAttention] = useState(false);
   const [resources, setResources] = useState<CrisisResource[]>([]);
   const [expired, setExpired] = useState(false);
   const [stage, setStage] = useState<string>("opening");
@@ -140,7 +141,12 @@ export default function ConsultationPage() {
 
       if (data?.safety?.status === "crisis") {
         setCrisis(true);
+        setNeedsAttention(false);
         setResources(Array.isArray(data.resources) ? data.resources : []);
+      } else if (data?.safety?.status === "needs_attention") {
+        setNeedsAttention(true);
+      } else {
+        setNeedsAttention(false);
       }
 
       if (typeof data?.consultation?.stage === "string") {
@@ -236,6 +242,7 @@ export default function ConsultationPage() {
       setInput("");
       setError(null);
       setCrisis(false);
+      setNeedsAttention(false);
       setResources([]);
       setExpired(false);
       setStage("opening");
@@ -461,6 +468,27 @@ export default function ConsultationPage() {
               </div>
             )}
 
+            {needsAttention && !crisis && (
+              <div
+                role="status"
+                className="mt-4 rounded-xl border border-warning/40 bg-warning/5 p-5 text-sm text-text"
+              >
+                <h2 className="font-semibold text-warning">
+                  Kami ingin memastikan kamu aman
+                </h2>
+                <p className="mt-2">
+                  Langkah konsultasi biasa dijeda sampai kamu merasa aman. Jawab
+                  pertanyaan terakhir dengan jujur. Jika kamu berada dalam bahaya
+                  langsung, hubungi layanan darurat setempat atau orang yang kamu
+                  percaya sekarang.
+                </p>
+                <p className="mt-2 text-xs text-muted-text">
+                  AI tidak dapat memantau kondisimu atau menghubungi bantuan atas
+                  namamu. Ringkasan langkah dinonaktifkan selama pemeriksaan ini.
+                </p>
+              </div>
+            )}
+
             <form onSubmit={sendMessage} className="mt-4">
               <label
                 htmlFor="chat-input"
@@ -498,7 +526,7 @@ export default function ConsultationPage() {
                 <button
                   type="button"
                   onClick={createPlan}
-                  disabled={planLoading || crisis || !planReady}
+                  disabled={planLoading || crisis || needsAttention || !planReady}
                   title={
                     planReady
                       ? undefined
@@ -510,7 +538,7 @@ export default function ConsultationPage() {
                 </button>
               </div>
 
-              {!crisis && !planReady && (
+              {!crisis && !needsAttention && !planReady && (
                 <p className="mt-2 text-xs text-muted-text">
                   Ringkasan langkah tersedia setelah beberapa giliran percakapan,
                   saat kamu dan Temara sudah punya cukup konteks.

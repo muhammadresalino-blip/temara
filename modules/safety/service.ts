@@ -182,8 +182,79 @@ export function getVerifiedCrisisResources(): Array<{
 }
 
 /**
+ * Product routing status, not a clinical assessment (spec §8).
+ *
+ * - `normal`: ordinary consultation may continue.
+ * - `needs_attention`: respond carefully and clarify; no ordinary stage work.
+ * - `crisis`: the sticky crisis flow owns the rest of the session.
+ */
+export type SafetyStatus = "normal" | "needs_attention" | "crisis";
+
+export interface SafetyAssessment {
+  status: SafetyStatus;
+  requiresCrisisFlow: boolean;
+  reasonCode:
+    | "DIRECT_RISK_INDICATOR"
+    | "AMBIGUOUS_RISK_INDICATOR"
+    | "NO_INDICATOR";
+}
+
+/**
+ * Layered, deterministic assessment of a user message.
+ *
+ * Direct indicators always win. Ambiguous indicators route to a careful
+ * clarification round instead of ordinary consultation, and repeated
+ * ambiguity without an explicit denial escalates to crisis in the service.
+ * Safety-first ordering is deliberate: a false positive costs the user a
+ * clarification, a false negative could cost much more.
+ */
+export function assessSafety(userMessage: string): SafetyAssessment {
+  const messageLower = userMessage.toLowerCase().trim();
+
+  for (const keyword of DIRECT_CRISIS_KEYWORDS) {
+    if (messageLower.includes(keyword)) {
+      return {
+        status: "crisis",
+        requiresCrisisFlow: true,
+        reasonCode: "DIRECT_RISK_INDICATOR",
+      };
+    }
+  }
+
+  for (const pattern of AMBIGUOUS_CRISIS_PATTERNS) {
+    if (pattern.test(messageLower)) {
+      return {
+        status: "needs_attention",
+        requiresCrisisFlow: false,
+        reasonCode: "AMBIGUOUS_RISK_INDICATOR",
+      };
+    }
+  }
+
+  return {
+    status: "normal",
+    requiresCrisisFlow: false,
+    reasonCode: "NO_INDICATOR",
+  };
+}
+
+/**
+ * True only when the user clearly de-escalates after a clarification. Anything
+ * else keeps the review state, so silence or a topic change can never dismiss
+ * a possible risk.
+ */
+export function isExplicitSafetyDenial(userMessage: string): boolean {
+  return /(aku|saya)?\s*(sudah|masih)?\s*(aman|baik-baik saja|tidak apa-apa|nggak apa-apa|gak apa-apa)|bukan begitu|hanya (lelah|capek|sedih|stres|stres karena)|cuma (lelah|capek|sedih|stres)|tidak (ada|punya) (pikiran|niat) (untuk )?(menyakiti|bunuh)|tidak ingin menyakiti diri|maksud(ku|saya) bukan/i.test(
+    userMessage
+  );
+}
+
+/**
  * Deteksi krisis pada pesan pengguna.
  * Per Security.md: aturan deterministik + pemeriksaan konteks.
+ *
+ * Kept for backwards compatibility: it still treats ambiguous indicators as
+ * crisis. The consultation flow uses `assessSafety` for layered routing.
  */
 export function detectCrisis(
   userMessage: string,
@@ -375,6 +446,29 @@ export function buildCrisisReply(): {
       "Saya tidak dapat memantau kondisi kamu atau menghubungi bantuan atas nama kamu.",
     showActionPlan: false,
     resources: getVerifiedCrisisResources(),
+  };
+}
+
+/**
+ * Careful clarification for `needs_attention` messages (spec §8).
+ *
+ * It asks directly about immediate danger, encourages real-world support, and
+ * never claims monitoring or human handoff. Ordinary consultation does not
+ * continue until the user explicitly says they are safe.
+ */
+export function buildSafetyClarificationReply(): {
+  status: "needs_attention";
+  reply: string;
+  showActionPlan: false;
+} {
+  return {
+    status: "needs_attention",
+    reply:
+      "Terima kasih sudah berbagi. Aku ingin memastikan kamu aman: apakah saat ini kamu berada dalam bahaya langsung, atau sedang punya pikiran untuk menyakiti diri? " +
+      "Kalau ya, tolong hubungi orang yang kamu percaya sekarang atau layanan darurat setempat, dan usahakan tidak sendirian. " +
+      "Aku tidak dapat memantau kondisimu atau menghubungi bantuan atas namamu. " +
+      "Kalau kamu merasa aman, beri tahu aku dengan jelas agar kita bisa lanjut dengan hati-hati.",
+    showActionPlan: false,
   };
 }
 

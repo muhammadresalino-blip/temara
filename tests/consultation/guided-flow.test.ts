@@ -212,6 +212,14 @@ describe("nextActionFor", () => {
       nextActionFor(context({ stage: "recommendation", safetyStatus: "crisis" }))
     ).toBe("crisis");
   });
+
+  it("a safety review pauses every stage", () => {
+    expect(
+      nextActionFor(
+        context({ stage: "recommendation", safetyStatus: "needs_attention" })
+      )
+    ).toBe("clarify_safety");
+  });
 });
 
 describe("enforceSingleQuestion", () => {

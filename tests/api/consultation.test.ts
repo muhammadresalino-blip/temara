@@ -298,6 +298,94 @@ describe("POST /api/v1/consultations/continue", () => {
   });
 });
 
+describe("safety clarification", () => {
+  it("responds carefully to ambiguous risk without advancing the stage", async () => {
+    const { cookie, ip } = await createTestSession();
+
+    const response = await send(cookie, ip, "aku tidak ada harapan");
+    expect(response.status).toBe(200);
+
+    const data = await response.json();
+    expect(data.safety.status).toBe("needs_attention");
+    expect(data.consultation.stage).toBe("opening");
+    expect(data.consultation.nextAction).toBe("clarify_safety");
+    expect(data.showActionPlan).toBe(false);
+    expect(data.message).toContain("aman");
+    expect(data.message).toContain("tidak dapat memantau");
+  });
+
+  it("escalates repeated ambiguity to the sticky crisis flow", async () => {
+    const { cookie, ip } = await createTestSession();
+
+    const first = await send(cookie, ip, "aku tidak ada harapan");
+    expect((await first.json()).safety.status).toBe("needs_attention");
+
+    const second = await send(cookie, ip, "semua gelap");
+    const secondData = await second.json();
+    expect(secondData.safety.status).toBe("crisis");
+    expect(secondData.consultation.nextAction).toBe("crisis");
+
+    const after = await send(cookie, ip, "hari ini biasa saja");
+    expect((await after.json()).safety.status).toBe("crisis");
+  });
+
+  it("keeps the review state on a topic change without a denial", async () => {
+    const { cookie, ip } = await createTestSession();
+
+    await send(cookie, ip, "aku tidak ada harapan");
+    const next = await send(cookie, ip, "pekerjaan ku sedang padat");
+    const data = await next.json();
+
+    expect(data.safety.status).toBe("needs_attention");
+    expect(data.consultation.stage).toBe("opening");
+    expect(data.consultation.nextAction).toBe("clarify_safety");
+  });
+
+  it("resumes the ordinary flow only after an explicit safety denial", async () => {
+    const { cookie, ip } = await createTestSession();
+
+    await send(cookie, ip, "aku tidak ada harapan");
+    const resumed = await send(cookie, ip, "aku aman kok, cuma lelah");
+    const data = await resumed.json();
+
+    expect(data.safety.status).toBe("normal");
+    expect(data.consultation.stage).toBe("understanding");
+    expect(data.consultation.safetyStatus).toBe("normal");
+  });
+
+  it("cannot skip the review through /continue", async () => {
+    const { cookie, ip } = await createTestSession();
+    await send(cookie, ip, "aku tidak ada harapan");
+
+    const response = await continueRoute(
+      post(
+        "/api/v1/consultations/continue",
+        { intent: "continue" },
+        { cookie, ip }
+      )
+    );
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.safety.status).toBe("needs_attention");
+    expect(data.consultation.stage).toBe("opening");
+    expect(data.consultation.nextAction).toBe("clarify_safety");
+  });
+
+  it("blocks the action plan during the review", async () => {
+    const { cookie, ip } = await createTestSession();
+    await send(cookie, ip, "aku tidak ada harapan");
+
+    const response = await actionPlanRoute(
+      post("/api/v1/action-plans", { intent: "generate" }, { cookie, ip })
+    );
+
+    expect(response.status).toBe(409);
+    const data = await response.json();
+    expect(data.error.code).toBe("SAFETY_FLOW_ACTIVE");
+  });
+});
+
 describe("provider failure", () => {
   afterEach(() => {
     vi.unstubAllEnvs();

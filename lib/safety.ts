@@ -7,13 +7,21 @@
 export {
   addVerifiedCrisisResource,
   analyzeOutputSafety,
+  assessSafety,
   buildCrisisReply,
+  buildSafetyClarificationReply,
   detectCrisis,
   detectPromptInjection,
   filterAIOutput,
   findUnsafeOutput,
   getVerifiedCrisisResources,
+  isExplicitSafetyDenial,
   parseCrisisResourceLedger,
 } from "@/modules/safety/service";
 
-export type { OutputSafetyIssue, VerifiedResource } from "@/modules/safety/service";
+export type {
+  OutputSafetyIssue,
+  SafetyAssessment,
+  SafetyStatus,
+  VerifiedResource,
+} from "@/modules/safety/service";

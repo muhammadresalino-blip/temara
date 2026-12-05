@@ -19,10 +19,15 @@ export type ConsultationNextAction =
   | "reflect"
   | "offer_recommendation"
   | "offer_action_plan"
+  | "clarify_safety"
   | "close"
   | "crisis";
 
-export type ConsultationSafetyStatus = "normal" | "crisis";
+/**
+ * Product routing status. `needs_attention` pauses the ordinary flow for a
+ * careful clarification; `crisis` is sticky for the rest of the session.
+ */
+export type ConsultationSafetyStatus = "normal" | "needs_attention" | "crisis";
 
 export interface ConsultationContext {
   stage: ConsultationStage;

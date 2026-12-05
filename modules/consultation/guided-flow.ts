@@ -268,6 +268,7 @@ export function nextActionFor(
   context: ConsultationContext
 ): ConsultationNextAction {
   if (context.safetyStatus === "crisis") return "crisis";
+  if (context.safetyStatus === "needs_attention") return "clarify_safety";
 
   switch (context.stage) {
     case "opening":

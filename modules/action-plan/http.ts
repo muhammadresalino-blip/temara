@@ -84,6 +84,16 @@ export async function handleActionPlanRequest(
   // has reached a recommendation. The browser cannot bypass this gate because
   // the decision uses server-owned session state (spec §5.6, §28).
   const context = await getConsultationContext(sessionId);
+
+  if ((context?.safetyStatus ?? "normal") !== "normal") {
+    return jsonError(
+      request,
+      "SAFETY_FLOW_ACTIVE",
+      "Kita sedang memastikan keamananmu dulu. Jawab pertanyaan keselamatan di percakapan sebelum membuat ringkasan.",
+      409
+    );
+  }
+
   const userTurnCount = context?.userTurnCount ?? 0;
   const stage = context?.stage ?? "opening";
   const stageReady = stage === "recommendation" || stage === "action_plan";

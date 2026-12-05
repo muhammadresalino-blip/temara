@@ -8,10 +8,12 @@
 import { SAFE_SYSTEM_PROMPT } from "@/ai/prompts";
 import { callAIWithCircuitBreaker, validateAIOutput } from "@/lib/ai";
 import {
+  assessSafety,
   buildCrisisReply,
-  detectCrisis,
+  buildSafetyClarificationReply,
   detectPromptInjection,
   filterAIOutput,
+  isExplicitSafetyDenial,
 } from "@/lib/safety";
 import {
   appendMessage,
@@ -35,6 +37,7 @@ import {
   createInitialConsultationContext,
   toConsultationTurn,
   type ConsultationContext,
+  type ConsultationSafetyStatus,
   type ConsultationTurn,
   type ConsultationStage,
 } from "./types";
@@ -49,14 +52,14 @@ export interface CrisisResource {
 export interface ConsultationReply {
   message: string;
   consultation: ConsultationTurn;
-  safety: { status: "normal" | "crisis" };
+  safety: { status: ConsultationSafetyStatus };
   resources?: CrisisResource[];
   showActionPlan?: boolean;
 }
 
 export interface ContinueReply {
   consultation: ConsultationTurn;
-  safety: { status: "normal" | "crisis" };
+  safety: { status: ConsultationSafetyStatus };
   message?: string;
 }
 
@@ -72,6 +75,37 @@ function crisisReply(context: ConsultationContext): ConsultationReply {
     consultation: toConsultationTurn(next, "crisis"),
     safety: { status: "crisis" },
     resources: crisis.resources,
+    showActionPlan: false,
+  };
+}
+
+/**
+ * Pauses the ordinary flow for a careful safety clarification. The exchange is
+ * kept in the ephemeral history so the next message has context, but it does
+ * not advance the guided stage or count as a consultation turn.
+ */
+async function safetyClarification(
+  sessionId: string,
+  context: ConsultationContext,
+  userMessage: string
+): Promise<ConsultationReply> {
+  const clarification = buildSafetyClarificationReply();
+  const next: ConsultationContext = {
+    ...context,
+    safetyStatus: "needs_attention",
+  };
+
+  await appendMessage(sessionId, { role: "user", content: userMessage });
+  await appendMessage(sessionId, {
+    role: "assistant",
+    content: clarification.reply,
+  });
+  await updateConsultationContext(sessionId, next);
+
+  return {
+    message: clarification.reply,
+    consultation: toConsultationTurn(next, "clarify_safety"),
+    safety: { status: "needs_attention" },
     showActionPlan: false,
   };
 }
@@ -164,8 +198,10 @@ export async function respondToMessage(input: {
     return crisisReply(context);
   }
 
-  const check = detectCrisis(input.message);
-  if (check.isCrisis) {
+  // Layered routing: direct risk starts the crisis flow, ambiguous risk pauses
+  // the ordinary flow for a clarification, and only a clear message continues.
+  const assessment = assessSafety(input.message);
+  if (assessment.status === "crisis") {
     await markCrisis(input.sessionId);
     return crisisReply(context);
   }
@@ -179,8 +215,31 @@ export async function respondToMessage(input: {
         injection.safeResponse ??
         "Saya tidak dapat membantu dengan permintaan tersebut. Saya siap mendengarkan apa yang sedang kamu rasakan.",
       consultation: toConsultationTurn(context, nextActionFor(context)),
-      safety: { status: "normal" },
+      // Rejected input never clears an active safety review.
+      safety: { status: context.safetyStatus },
     };
+  }
+
+  const inSafetyReview = context.safetyStatus === "needs_attention";
+  const explicitlySafe = isExplicitSafetyDenial(input.message);
+
+  if (assessment.status === "needs_attention" || inSafetyReview) {
+    // Repeated ambiguity without an explicit denial escalates: safety-first.
+    if (assessment.status === "needs_attention" && inSafetyReview) {
+      await markCrisis(input.sessionId);
+      return crisisReply(context);
+    }
+
+    // A normal-looking message only resumes the flow when the user clearly
+    // says they are safe. A topic change never dismisses the review.
+    const mayResume =
+      inSafetyReview &&
+      assessment.status === "normal" &&
+      explicitlySafe;
+
+    if (!mayResume) {
+      return safetyClarification(input.sessionId, context, input.message);
+    }
   }
 
   const history = await getMessages(input.sessionId);
@@ -248,6 +307,16 @@ export async function continueConsultation(input: {
       consultation: crisis.consultation,
       safety: crisis.safety,
       message: crisis.message,
+    };
+  }
+
+  // A safety clarification cannot be skipped: /continue does not advance the
+  // ordinary flow until the user has explicitly said they are safe.
+  if (context.safetyStatus === "needs_attention") {
+    return {
+      consultation: toConsultationTurn(context, "clarify_safety"),
+      safety: { status: "needs_attention" },
+      message: buildSafetyClarificationReply().reply,
     };
   }
 
