@@ -8,7 +8,7 @@ import { z } from "zod";
  * changing `process.env`. Error messages never echo secret values.
  */
 
-const providerSchema = z.enum(["mock", "openai", "anthropic", "9router"]);
+const providerSchema = z.enum(["mock", "openai", "anthropic", "9router", "saya-sendiri"]);
 
 const envSchema = z
   .object({

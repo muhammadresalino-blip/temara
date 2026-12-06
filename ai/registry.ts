@@ -10,6 +10,7 @@ import { MockAIProvider } from "./providers/mock";
 import { OpenAIProvider } from "./providers/openai";
 import { AnthropicProvider } from "./providers/anthropic";
 import { NineRouterProvider } from "./providers/nine-router";
+import { SayaSendiriProvider } from "./providers/saya-sendiri";
 
 /**
  * Name-to-adapter registry (Architecture.md §6). Business logic asks for a
@@ -81,6 +82,9 @@ export function createProviderRegistry(
             fetchImpl: options.fetchImpl,
           })
         );
+        break;
+      case "saya-sendiri":
+        registry.register(new SayaSendiriProvider());
         break;
       default: {
         const never: never = name;

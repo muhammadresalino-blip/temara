@@ -25,6 +25,7 @@ export const AVAILABLE_PROVIDERS: AiProviderName[] = [
   "openai",
   "anthropic",
   "9router",
+  "saya-sendiri",
 ];
 
 const PROVIDER_CONFIGS: Record<AiProviderName, AIProviderConfig> = {
@@ -60,6 +61,14 @@ const PROVIDER_CONFIGS: Record<AiProviderName, AIProviderConfig> = {
     endpoint: "https://api.9router.ai/v1/chat/completions",
     supportsSystemPrompt: false,
   },
+  "saya-sendiri": {
+    name: "saya-sendiri",
+    model: "saya-sendiri-local",
+    maxTokens: 1000,
+    timeoutMs: 5000,
+    endpoint: "internal://saya-sendiri",
+    supportsSystemPrompt: true,
+  },
 };
 
 /** Provider aktif, dipilih di server. */
@@ -67,13 +76,7 @@ export function getActiveProvider(): AiProviderName {
   return getConfig().aiProvider;
 }
 
-/**
- * True whenever the configured provider is the built-in mock.
- *
- * The mock is a deterministic demo, not a real language model. The UI must label
- * it and production health must report `degraded`; it must never be presented as
- * a real AI service (spec §17).
- */
+/** True whenever the configured provider is the built-in mock. */
 export function isDemoMode(): boolean {
   return getActiveProvider() === "mock";
 }
