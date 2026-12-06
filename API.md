@@ -111,6 +111,8 @@ Response:
 
 Jika provider gagal, endpoint mengembalikan `503` dengan kode `AI_PROVIDER_UNAVAILABLE` atau `AI_TIMEOUT` (header `retry-after`), bukan jawaban cadangan yang menyamar sebagai AI. Giliran yang gagal tidak disimpan, sehingga percobaan ulang tidak menggandakan konteks.
 
+`locale` divalidasi sebagai tag sederhana (maksimal 20 karakter, default `id-ID`). Rilis ini hanya menyajikan teks konsultasi dan keselamatan dalam bahasa Indonesia; `locale` tidak dipakai untuk mengklaim terjemahan yang belum ada.
+
 ## 6. Continue Consultation
 
 POST `/consultations/continue`

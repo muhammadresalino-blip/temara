@@ -190,10 +190,18 @@ export async function getConsultationContext(
   if (!session) return null;
 
   const context = session.consultation ?? createInitialConsultationContext();
+  // Sessions created before a context field was added must still load: fill
+  // missing bounded lists from the initial shape instead of returning
+  // `undefined` to the flow.
+  const initial = createInitialConsultationContext();
   return {
+    ...initial,
     ...context,
-    exploredTopics: [...context.exploredTopics],
-    askedQuestions: [...context.askedQuestions],
+    knownFacts: [...(context.knownFacts ?? [])],
+    userNeeds: [...(context.userNeeds ?? [])],
+    exploredTopics: [...(context.exploredTopics ?? [])],
+    unansweredQuestions: [...(context.unansweredQuestions ?? [])],
+    askedQuestions: [...(context.askedQuestions ?? [])],
   };
 }
 
@@ -206,7 +214,10 @@ export async function updateConsultationContext(
 
   session.consultation = {
     ...context,
+    knownFacts: [...context.knownFacts],
+    userNeeds: [...context.userNeeds],
     exploredTopics: [...context.exploredTopics],
+    unansweredQuestions: [...context.unansweredQuestions],
     askedQuestions: [...context.askedQuestions],
   };
 
@@ -227,6 +238,7 @@ export async function markCrisis(sessionId: string): Promise<void> {
   session.consultation = {
     ...context,
     safetyStatus: "crisis",
+    updatedAt: Date.now(),
   };
 
   await db().update(

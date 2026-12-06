@@ -33,7 +33,16 @@ export interface ConsultationContext {
   stage: ConsultationStage;
   /** Neutral paraphrase used in the reflection stage. */
   summary: string;
+  /**
+   * Neutral facts the user actually stated, derived only from recognised
+   * topics/feelings. Bounded and never a verbatim transcript (spec §7).
+   */
+  knownFacts: string[];
+  /** Needs the user expressed explicitly (advice, plan, correction, ...). */
+  userNeeds: string[];
   exploredTopics: string[];
+  /** Questions Temara asked that the user has not answered yet. */
+  unansweredQuestions: string[];
   lastQuestion: string | null;
   /** Bounded history so a question is never repeated verbatim. */
   askedQuestions: string[];
@@ -42,6 +51,8 @@ export interface ConsultationContext {
   userTurnCount: number;
   /** Prevents the reflection stage from looping after a correction. */
   reflectionRounds: number;
+  /** Epoch ms of the last context change; ephemeral like the session. */
+  updatedAt: number;
 }
 
 export const OPENING_MESSAGE =
@@ -50,19 +61,27 @@ export const OPENING_MESSAGE =
 export const INITIAL_CONSULTATION_CONTEXT: ConsultationContext = {
   stage: "opening",
   summary: "",
+  knownFacts: [],
+  userNeeds: [],
   exploredTopics: [],
+  unansweredQuestions: [],
   lastQuestion: null,
   askedQuestions: [],
   safetyStatus: "normal",
   userTurnCount: 0,
   reflectionRounds: 0,
+  updatedAt: 0,
 };
 
 export function createInitialConsultationContext(): ConsultationContext {
   return {
     ...INITIAL_CONSULTATION_CONTEXT,
+    knownFacts: [],
+    userNeeds: [],
     exploredTopics: [],
+    unansweredQuestions: [],
     askedQuestions: [],
+    updatedAt: Date.now(),
   };
 }
 

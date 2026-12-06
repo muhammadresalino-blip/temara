@@ -68,6 +68,7 @@ function crisisReply(context: ConsultationContext): ConsultationReply {
   const next: ConsultationContext = {
     ...context,
     safetyStatus: "crisis",
+    updatedAt: Date.now(),
   };
 
   return {
@@ -93,6 +94,10 @@ async function safetyClarification(
   const next: ConsultationContext = {
     ...context,
     safetyStatus: "needs_attention",
+    unansweredQuestions: [
+      "Apakah kamu berada dalam bahaya langsung atau punya pikiran untuk menyakiti diri?",
+    ],
+    updatedAt: Date.now(),
   };
 
   await appendMessage(sessionId, { role: "user", content: userMessage });
@@ -264,6 +269,9 @@ export async function respondToMessage(input: {
 
   nextContext.lastQuestion = finalised.question;
   nextContext.askedQuestions = finalised.askedQuestions;
+  nextContext.unansweredQuestions = finalised.question
+    ? [finalised.question]
+    : [];
   nextContext.safetyStatus = "normal";
 
   if (!nextContext.summary) {

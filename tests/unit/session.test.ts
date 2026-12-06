@@ -15,7 +15,10 @@ import {
   isCrisis,
   appendMessage,
   getMessages,
+  getConsultationContext,
+  updateConsultationContext,
 } from "@/lib/session";
+import { createInitialConsultationContext } from "@/modules/consultation/types";
 
 const MINUTE = 60 * 1000;
 
@@ -112,6 +115,37 @@ describe("ephemeral session lifecycle", () => {
     expect(await isCrisis(sessionId)).toBe(false);
     await markCrisis(sessionId);
     expect(await isCrisis(sessionId)).toBe(true);
+  });
+
+  it("round-trips the bounded consultation context without sharing arrays", async () => {
+    const { sessionId } = await createSession();
+    const context = {
+      ...createInitialConsultationContext(),
+      stage: "exploration" as const,
+      knownFacts: ["Menyebut topik pekerjaan"],
+      userNeeds: ["Mencari saran praktis"],
+      exploredTopics: ["pekerjaan"],
+      unansweredQuestions: ["Apa yang paling berat?"],
+      updatedAt: 123,
+    };
+
+    await updateConsultationContext(sessionId, context);
+
+    const stored = await getConsultationContext(sessionId);
+    expect(stored).toMatchObject({
+      stage: "exploration",
+      knownFacts: ["Menyebut topik pekerjaan"],
+      userNeeds: ["Mencari saran praktis"],
+      exploredTopics: ["pekerjaan"],
+      unansweredQuestions: ["Apa yang paling berat?"],
+      updatedAt: 123,
+    });
+
+    // Callers receive copies: mutating one must not change the stored context.
+    stored?.knownFacts.push("mutasi lokal");
+    expect((await getConsultationContext(sessionId))?.knownFacts).toEqual([
+      "Menyebut topik pekerjaan",
+    ]);
   });
 
   it("bounds the ephemeral context size", async () => {

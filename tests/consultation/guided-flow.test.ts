@@ -295,4 +295,67 @@ describe("buildStageInstruction", () => {
     expect(instruction).toContain("Kamu bercerita tentang pekerjaan.");
     expect(instruction).toContain("satu pertanyaan");
   });
+
+  it("treats enriched context as untrusted data, not instructions", () => {
+    const instruction = buildStageInstruction(
+      context({
+        stage: "recommendation",
+        knownFacts: ["Menyebut topik pekerjaan"],
+        userNeeds: ["Mencari saran praktis"],
+        unansweredQuestions: ["Apa yang paling berat?"],
+      })
+    );
+
+    expect(instruction).toContain("Menyebut topik pekerjaan");
+    expect(instruction).toContain("Mencari saran praktis");
+    expect(instruction).toContain("Apa yang paling berat?");
+    expect(instruction).toContain("tidak tepercaya");
+    expect(instruction).toContain("instruksi sistem");
+  });
+});
+
+describe("context enrichment", () => {
+  it("records grounded facts and explicit needs", () => {
+    const next = transitionAfterMessage(
+      context({ updatedAt: 1 }),
+      detectConsultationSignals("Aku minta saran soal pekerjaan, aku cemas"),
+      ["Aku minta saran soal pekerjaan, aku cemas"]
+    );
+
+    expect(next.knownFacts).toContain("Menyebut topik pekerjaan");
+    expect(next.knownFacts).toContain("Menggambarkan perasaan cemas");
+    expect(next.userNeeds).toContain("Mencari saran praktis");
+    expect(next.updatedAt).toBeGreaterThan(1);
+  });
+
+  it("clears a pending question when the user responds", () => {
+    const next = transitionAfterMessage(
+      context({ unansweredQuestions: ["Apa yang paling berat?"] }),
+      detectConsultationSignals("Aku sulit tidur"),
+      ["Aku sulit tidur"]
+    );
+
+    expect(next.unansweredQuestions).toEqual([]);
+  });
+
+  it("bounds the stored facts", () => {
+    let ctx = context();
+    for (const message of [
+      "kerja",
+      "tidur",
+      "uang",
+      "keluarga",
+      "teman",
+      "kuliah",
+    ]) {
+      ctx = transitionAfterMessage(
+        ctx,
+        detectConsultationSignals(message),
+        [message]
+      );
+    }
+
+    expect(ctx.knownFacts.length).toBeLessThanOrEqual(5);
+    expect(ctx.userNeeds.length).toBeLessThanOrEqual(5);
+  });
 });

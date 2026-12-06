@@ -234,6 +234,28 @@ describe("POST /api/v1/consultations/messages", () => {
     const oversized = await send(cookie, ip, "a".repeat(4001));
     expect(oversized.status).toBe(400);
   });
+
+  it("accepts a valid locale and rejects a malformed one", async () => {
+    const { cookie, ip } = await createTestSession();
+
+    const valid = await messagesRoute(
+      post(
+        "/api/v1/consultations/messages",
+        { message: "halo", locale: "en-US" },
+        { cookie, ip }
+      )
+    );
+    expect(valid.status).toBe(200);
+
+    const invalid = await messagesRoute(
+      post(
+        "/api/v1/consultations/messages",
+        { message: "halo", locale: "en US" },
+        { cookie, ip }
+      )
+    );
+    expect(invalid.status).toBe(400);
+  });
 });
 
 describe("POST /api/v1/consultations/continue", () => {
@@ -466,6 +488,11 @@ describe("session exposure", () => {
     expect(response.status).toBe(200);
     expect(data.consultationStage).toBe("understanding");
     expect(data.summary).toBeUndefined();
+    // Internal context enrichment never leaves the server.
+    expect(data.knownFacts).toBeUndefined();
+    expect(data.userNeeds).toBeUndefined();
+    expect(data.unansweredQuestions).toBeUndefined();
+    expect(data.updatedAt).toBeUndefined();
   });
 
   it("ends the session through the v1 route", async () => {
