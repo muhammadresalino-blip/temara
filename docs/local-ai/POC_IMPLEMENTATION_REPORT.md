@@ -53,9 +53,11 @@ These are required before any production decision.
 
 ## 6. Known issues / risks
 
-1. **Production CSP blocks external origins.** `connect-src 'self'` and
-   `script-src 'self'` prevent jsDelivr/Hugging Face. Dev is unaffected. See
-   `LOCAL_AI_FEASIBILITY.md` §7.
+1. **Script CSP still allows `'unsafe-inline'`.** A nonce is incompatible with
+   the project's PPR / Cache Components setup, and static pages emit essential
+   inline RSC bootstrap scripts. SRI is enabled for external scripts as defense
+   in depth. A fully strict script CSP needs a separate decision to move to
+   dynamic rendering.
 2. **Slow on CPU-only devices.** WebAssembly generation can take tens of
    seconds. UI provides cancel and a "slow device" note.
 3. **Memory pressure on mobile.** Terminating the worker releases the model; the
@@ -63,9 +65,9 @@ These are required before any production decision.
 4. **Indonesian quality unproven.** System prompt forbids diagnosis,
    prescriptions, and invented hotline numbers; Temara's safety engine remains
    the authority.
-5. **Pre-existing, uncommitted CSP change.** `next.config.ts` in the working tree
-   removes `unsafe-inline` and references a nonce middleware that does not exist.
-   It was left uncommitted by this PoC and needs separate review.
+5. **Local AI external origins are allow-listed in production CSP.** Only
+   jsDelivr and Hugging Face hosts were added; no conversation data is sent to
+   them.
 
 ## 7. How to try it (development)
 

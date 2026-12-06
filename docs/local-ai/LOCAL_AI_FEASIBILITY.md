@@ -73,16 +73,28 @@ There is **no** request that contains conversation text for inference. Requests
 | User cancels | Worker is terminated; model is released from memory. |
 | Unsupported device | Same safe unavailable state; existing features keep working. |
 
-## 7. Production CSP note
+## 7. Production CSP
 
-`next.config.ts` sets `connect-src 'self'` and `script-src 'self'` in
-production. Those directives **block** jsDelivr and Hugging Face, so the local
-AI panel cannot download in a production CSP context. This PoC therefore runs
-under `npm run dev` (CSP is development-disabled). Before enabling it in
-production, add exactly these origins to the policy and re-review the policy:
+`next.config.ts` now allow-lists exactly what the local AI needs, in production
+only:
 
-- `script-src`: `https://cdn.jsdelivr.net`
-- `connect-src`: `https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co`
+- `script-src`: adds `'wasm-unsafe-eval'` and `https://cdn.jsdelivr.net`.
+- `connect-src`: adds `https://cdn.jsdelivr.net https://huggingface.co
+  https://*.huggingface.co https://*.hf.co`.
+- `worker-src`: `'self' blob:` (the runtime may spawn blob workers).
 
-This is intentionally left to a reviewed change; production configuration was
-not modified by this PoC.
+`style-src` keeps `'unsafe-inline'` because components use inline style
+attributes (e.g. the progress bar).
+
+`script-src` also keeps `'unsafe-inline'`. This is deliberate: statically
+rendered App Router pages emit essential inline bootstrap scripts
+(`self.__next_f.push(...)`), and nonces require dynamic rendering, which is
+incompatible with the project's PPR / Cache Components setup. Experimental SRI
+(`experimental.sri`, sha256) is enabled so external script files still carry
+integrity hashes. A fully strict script CSP would require disabling PPR / Cache
+Components and moving all pages to dynamic rendering — a separate architectural
+decision.
+
+Verified against a production build: `/consultation` returns HTTP 200 with the
+CSP header above, 6 external scripts carry `integrity` attributes, and
+`/ai-worker.js` is served as `application/javascript`.

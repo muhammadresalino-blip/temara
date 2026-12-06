@@ -88,8 +88,9 @@ Only code and model files are fetched. No user conversation payloads.
 3. Download/init error → error shown, worker discarded, retry available.
 4. Generation error → error shown, status returns to a recoverable state.
 5. User cancel → worker terminated, model released.
-6. Production CSP → currently blocks the two external origins; see
-   `LOCAL_AI_FEASIBILITY.md` §7. Dev mode is unaffected.
+6. Production CSP → allow-lists jsDelivr and Hugging Face hosts, so the download
+   works in production. `script-src` keeps `'unsafe-inline'` for the reasons in
+   `LOCAL_AI_FEASIBILITY.md` §7.
 
 ## 7. Integration invariants
 
