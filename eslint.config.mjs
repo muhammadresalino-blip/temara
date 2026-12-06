@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Static browser worker: runs outside the app bundle and uses worker globals.
+    "public/**",
   ]),
 ]);
 
