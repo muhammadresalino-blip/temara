@@ -36,10 +36,13 @@ Response:
     "status": "active",
     "expiresAt": "2026-12-03T08:00:00.000Z"
   },
+  "demoMode": true,
   "consultationStage": "opening",
   "openingMessage": "Selamat datang di Temara. Kamu bisa mulai dengan menceritakan apa yang sedang kamu rasakan."
 }
 ```
+
+`demoMode` bernilai `true` saat provider aktif adalah `mock`. Mock adalah simulator demo, bukan model AI sungguhan: UI wajib memberi label, dan health melaporkan `degraded` di production. Nama provider tidak pernah dikirim ke browser.
 
 Session credential harus diberikan melalui cookie HttpOnly yang aman, bukan dibuka sebagai identifier publik dalam URL.
 
@@ -100,6 +103,14 @@ Response:
 }
 ```
 
+`safety.status` bernilai `normal`, `needs_attention`, atau `crisis`:
+
+- `needs_attention`: alur biasa dijeda; `nextAction` adalah `clarify_safety` dan pengguna diminta mengonfirmasi keselamatannya. Action Plan diblokir.
+- `crisis`: alur krisis sticky sampai sesi berakhir; `nextAction` adalah `crisis` dan Action Plan biasa ditekan.
+- Ambiguitas berulang tanpa penolakan eksplisit akan dieskalasi ke `crisis`.
+
+Jika provider gagal, endpoint mengembalikan `503` dengan kode `AI_PROVIDER_UNAVAILABLE` atau `AI_TIMEOUT` (header `retry-after`), bukan jawaban cadangan yang menyamar sebagai AI. Giliran yang gagal tidak disimpan, sehingga percobaan ulang tidak menggandakan konteks.
+
 ## 6. Continue Consultation
 
 POST `/consultations/continue`
@@ -141,6 +152,8 @@ Request:
 Server mengambil konteks sesi aktif.
 
 Jangan menerima ringkasan percakapan arbitrer dari browser sebagai sumber utama Action Plan.
+
+Plan hanya dibuat jika konteks memadai: minimal dua giliran pengguna dan tahap `recommendation` atau `action_plan`. Jika belum, server mengembalikan `409` dengan kode `ACTION_PLAN_NOT_READY`. Jika pemeriksaan keselamatan masih aktif, server mengembalikan `409` dengan kode `SAFETY_FLOW_ACTIVE`. Saat sesi berstatus krisis, response tetap `200` dengan `state: "CRISIS"` dan `showActionPlan: false`.
 
 Response:
 
@@ -278,3 +291,20 @@ Catatan:
 - Tambahkan timeout.
 - Jangan log isi pesan.
 - Jangan mengembalikan detail error internal.
+
+## 12. Pemetaan ke Spesifikasi Integrasi
+
+Dokumen spesifikasi `AI_Consultation_Temara.md` memakai contoh path dan nama field yang berbeda. Kontrak yang berlaku di repository ini adalah dokumen ini (`API.md`); pemetaannya:
+
+| Spesifikasi | Implementasi | Alasan |
+|---|---|---|
+| `POST /api/consultation/sessions` | `POST /api/v1/sessions` | Konvensi versi API existing |
+| `POST /api/consultation/messages` | `POST /api/v1/consultations/messages` | Sama |
+| `POST /api/consultation/continue` | `POST /api/v1/consultations/continue` | Sama |
+| `POST /api/consultation/action-plan` | `POST /api/v1/action-plans` | Sama |
+| `GET /api/consultation/education` | `GET /api/v1/education` | Sama |
+| `reply.text` | `message` | Kontrak response existing |
+| `session.id` di body | Cookie `HttpOnly` `temara_session` | Mencegah session fixation dan kebocoran kredensial |
+| Consent opsional | `privacyNoticeAccepted: true` wajib | Lebih ketat dan sesuai privasi |
+
+Kode error tambahan di luar daftar minimal spesifikasi: `ACTION_PLAN_NOT_READY` (konteks belum cukup) dan `SAFETY_FLOW_ACTIVE` (pemeriksaan keselamatan sedang berjalan). Keduanya `409` dan tidak membocorkan detail internal.
