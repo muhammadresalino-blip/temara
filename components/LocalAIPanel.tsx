@@ -15,8 +15,8 @@ import { AIConsentModal } from "./AIConsentModal";
  */
 
 const MODEL_LABEL = "Qwen2.5-0.5B-Instruct";
-const MODEL_DTYPE = "ONNX q4f16";
-const MODEL_SIZE = "± 480 MB";
+const MODEL_DTYPE = "ONNX q4";
+const MODEL_SIZE = "± 750 MB";
 
 const SYSTEM_PROMPT =
   "Kamu adalah pendamping yang tenang dan empatik untuk Temara. " +
@@ -179,7 +179,7 @@ export function LocalAIPanel() {
         prompt: text,
         system: SYSTEM_PROMPT,
         device: webgpu ? "webgpu" : "wasm",
-        maxNewTokens: 160,
+        maxNewTokens: 96,
       });
     },
     [prompt, status, webgpu]

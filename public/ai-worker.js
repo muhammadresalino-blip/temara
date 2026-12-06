@@ -16,7 +16,7 @@
 const TRANSFORMERS_URL =
   "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
-const MODEL_DTYPE = "q4f16";
+const MODEL_DTYPE = "q4";
 
 let generatorPromise = null;
 let generator = null;
@@ -106,9 +106,11 @@ self.addEventListener("message", async (event) => {
       messages.push({ role: "user", content: prompt });
 
       const output = await gen(messages, {
-        max_new_tokens: Number(data.maxNewTokens) || 160,
-        temperature: 0.7,
-        top_p: 0.9,
+        max_new_tokens: Number(data.maxNewTokens) || 96,
+        temperature: 0.6,
+        top_p: 0.85,
+        repetition_penalty: 1.2,
+        no_repeat_ngram_size: 4,
         do_sample: true,
         return_full_text: false,
       });

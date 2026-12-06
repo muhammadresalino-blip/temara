@@ -10,7 +10,7 @@ app/consultation/page.tsx
         ├─ <AIConsentModal />            consent gate before download
         └─ Web Worker: /ai-worker.js     inference off the UI thread
               └─ @huggingface/transformers (from jsDelivr)
-                    └─ Qwen2.5-0.5B-Instruct (q4f16, from Hugging Face)
+                    └─ Qwen2.5-0.5B-Instruct (q4, from Hugging Face)
 ```
 
 Files:
@@ -29,7 +29,7 @@ Files:
 User presses "Coba AI lokal"
         │
         ▼
-Consent modal (model name, ~480 MB, WebGPU status)
+Consent modal (model name, ~750 MB, WebGPU status)
         │  confirm
         ▼
 new Worker("/ai-worker.js", { type: "module" })
@@ -38,7 +38,7 @@ new Worker("/ai-worker.js", { type: "module" })
 Worker: dynamic import(transformers from jsDelivr)
         │
         ▼
-Worker: pipeline("text-generation", Qwen2.5-0.5B-Instruct, { dtype:"q4f16" })
+Worker: pipeline("text-generation", Qwen2.5-0.5B-Instruct, { dtype:"q4" })
         │  progress → postMessage({type:"progress"})
         ▼
 postMessage({ type: "ready" })

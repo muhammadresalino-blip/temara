@@ -1,6 +1,6 @@
 # BROWSER_COMPATIBILITY.md
 
-Status: implementation-level compatibility. Real-device matrix still required.
+Status: one desktop browser tested end-to-end. Mobile matrix still required.
 
 ## 1. What the PoC detects
 
@@ -29,14 +29,23 @@ Detection uses `useSyncExternalStore` so SSR and hydration remain consistent
 This table describes browser capability in general; it is **not** a record of
 tests run in this repository.
 
-## 3. Real-device test matrix (to be filled after testing)
+## 3. Real-device test matrix
 
 | Device | OS | Browser | Worker | WebGPU | Load time | Reply time | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| _pending_ | | | | | | | |
+| Desktop test machine | Windows | Chromium (OpenCode app) | Yes | Yes | ≈189 s (~750 MB, `q4`) | ≈140 s / 96 tokens | Coherent Indonesian; WASM did not finish within 300 s |
+| Android phone | — | — | — | — | — | — | _pending_ |
+| iPhone | — | — | — | — | — | — | _pending_ |
 
-The brief requires not assuming every Android device can run an LLM. Fill this
-table on the actual target devices before selecting a production model.
+The brief requires not assuming every Android device can run an LLM. Fill the
+pending rows on the actual target devices before selecting a production model.
+
+### Dtype note
+
+The first desktop run used `q4f16` (460.6 MB) and produced incoherent output on
+this WebGPU adapter. Switching to `q4` (749.7 MB) produced coherent output.
+`q4f16` gibberish on some integrated GPUs is a known issue; `q4` is the safer
+default until the target device matrix proves otherwise.
 
 ## 4. Safe failure behaviour
 

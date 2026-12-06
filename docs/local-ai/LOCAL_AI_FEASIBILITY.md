@@ -24,10 +24,18 @@ Hard constraints from the brief:
 
 ## 3. Feasibility verdict
 
-**Conditionally feasible.** A small instruction-tuned model (≈0.5B parameters,
-4-bit quantised) can run in a Web Worker using WebAssembly. On devices without
-WebGPU this is slow but functional for short turns. Large models (≥2B) are not
-feasible on low-end mobile.
+**Conditionally feasible, demonstrated in a real browser.** A small
+instruction-tuned model (≈0.5B parameters, 4-bit quantised) runs in a Web Worker.
+WebGPU is strongly preferred; in this environment the WASM-only path was too slow
+to complete a short reply. Large models (≥2B) are not feasible on low-end mobile.
+
+Measured in this environment (desktop Chromium, WebGPU, `q4`): first load ≈189 s
+(~750 MB), a 96-token reply ≈140 s, coherent Indonesian output. Mobile and
+WASM-only performance are still unmeasured or impractical.
+
+`q4f16` (the smaller 4-bit variant) was rejected after it produced incoherent
+output on this machine's WebGPU adapter; `q4` fixed it at a larger download. See
+`MODEL_EVALUATION.md` §2.
 
 What is feasible in this PoC:
 

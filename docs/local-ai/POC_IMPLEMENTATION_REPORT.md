@@ -1,6 +1,6 @@
 # POC_IMPLEMENTATION_REPORT.md
 
-Status: PoC implemented and building. Real-device inference not yet measured.
+Status: PoC implemented, tested in a real browser, and building. Mobile not yet measured.
 
 ## 1. Files created
 
@@ -25,29 +25,59 @@ Status: PoC implemented and building. Real-device inference not yet measured.
 ## 3. Model
 
 - Name: `onnx-community/Qwen2.5-0.5B-Instruct`
-- Format: ONNX, `q4f16`
-- File: `onnx/model_q4f16.onnx` — 460.6 MB (verified via Hugging Face API)
-- Approx. first-load download: ≈480 MB including tokenizer/config
+- Format: ONNX, `q4` (4-bit weights, FP32 accumulation)
+- File: `onnx/model_q4.onnx` — 749.7 MB (verified via Hugging Face API)
+- Approx. first-load download: ≈770 MB including tokenizer/config
+- UI label: **± 750 MB**
 - Library: `@huggingface/transformers@3.8.1` (pinned, jsDelivr)
 
+Why `q4` and not `q4f16`: during real browser testing, `q4f16` produced
+incoherent, repetitive text on this machine's WebGPU adapter. `q4` produced
+coherent Indonesian. This matches known `q4f16` WebGPU issues on some GPUs. See
+`MODEL_EVALUATION.md` §2.
+
 ## 4. Verification performed in this environment
+
+### Code checks
 
 | Check | Command | Result |
 | --- | --- | --- |
 | Types | `npm run typecheck` | Pass |
-| Lint | `npm run lint` | Pass (one pre-existing warning in `ai/providers/saya-sendiri.ts`) |
+| Lint | `npm run lint` | Pass |
 | Build | `npm run build` | Pass — 23 routes generated |
 | Tests | `npx vitest run` | **361/361 pass, 23 files** |
 
 Included in those tests: the real consultation page render plus axe-core
 serious/critical check, now with the local AI panel mounted.
 
+### Real browser run (Chromium in the OpenCode desktop app, WebGPU)
+
+The PoC was exercised end-to-end against `npm run dev`:
+
+| Step | Result |
+| --- | --- |
+| Panel renders on `/consultation` | Pass; shows model, size, WebGPU status |
+| Consent dialog | Opens, focuses the confirm button, Escape/cancel work |
+| Download progress | Advances (0% → 100%) in the worker |
+| Model load (`q4`) | Ready after **≈189 s** (~750 MB first download + init) |
+| Inference | Coherent Indonesian reply in **≈140 s** for 96 tokens (~0.7 tok/s) |
+| Cancel | Terminates worker, shows "Proses dihentikan…" |
+| Reset | Terminates worker, clears prompt and response |
+| Console | No application errors; only ONNX Runtime informational warnings |
+
+Pipeline-only check: `SmolLM2-135M-Instruct` (`q4f16`, 112 MB) was also run to
+validate download → worker → generation quickly. Its output was not usable,
+which is expected for a 135M model and is why it is not the selected model.
+
 ## 5. Verification NOT performed (honest gaps)
 
-- No real-device inference run (no browser/GPU automation in this environment).
-- No measured download time, tokens/sec, or peak memory.
-- No benchmark of Indonesian output quality.
-- No production CSP test (the PoC runs under `npm run dev`).
+- No mobile/real-device matrix (Android/iOS) yet.
+- No peak-memory measurement.
+- No benchmark of Indonesian output quality across prompts/reviewers.
+- WASM-only path was attempted and was too slow to complete a 96-token reply
+  within 300 s in this environment.
+- Production CSP was checked with a production build + `next start`, but the
+  full PoC inference was run under `npm run dev`.
 
 These are required before any production decision.
 
@@ -58,8 +88,9 @@ These are required before any production decision.
    inline RSC bootstrap scripts. SRI is enabled for external scripts as defense
    in depth. A fully strict script CSP needs a separate decision to move to
    dynamic rendering.
-2. **Slow on CPU-only devices.** WebAssembly generation can take tens of
-   seconds. UI provides cancel and a "slow device" note.
+2. **Slow even with WebGPU, and very slow on CPU-only devices.** On the test
+   machine a 96-token reply took ≈140 s with WebGPU; WASM did not finish within
+   300 s. UI provides cancel, a "slow device" note, and a 96-token cap.
 3. **Memory pressure on mobile.** Terminating the worker releases the model; the
    browser may still keep downloaded files in cache.
 4. **Indonesian quality unproven.** System prompt forbids diagnosis,
@@ -84,9 +115,11 @@ files, both after explicit consent.
 
 1. Run the compatibility matrix on real desktop and mobile devices; fill
    `BROWSER_COMPATIBILITY.md`.
-2. Record download time, tokens/sec, and peak memory.
+2. Measure peak memory and repeat timing on at least one mid-range Android
+   device and one iPhone.
 3. Evaluate Indonesian replies and crisis handling with a small reviewer group.
-4. If the PoC is accepted, prepare a reviewed CSP change and a proper model
-   hosting/caching strategy.
-5. Keep `AI_PROVIDER=saya-sendiri` or `mock` as the default; local AI stays
+4. Decide whether to keep `q4` (~750 MB) or test `q4f16` on the target devices
+   for the smaller download.
+5. If the PoC is accepted, prepare a proper model hosting/caching strategy.
+6. Keep `AI_PROVIDER=saya-sendiri` or `mock` as the default; local AI stays
    opt-in.
