@@ -14,6 +14,7 @@ Status: PoC implemented, tested in a real browser, and building. Mobile not yet 
 | `docs/local-ai/BROWSER_COMPATIBILITY.md` | Compatibility approach and test matrix stub. |
 | `docs/local-ai/LOCAL_AI_ARCHITECTURE.md` | Architecture, data flow, privacy. |
 | `docs/local-ai/POC_IMPLEMENTATION_REPORT.md` | This report. |
+| `docs/local-ai/FINAL_REPORT.md` | Executive summary linking all deliverables. |
 
 ## 2. Files modified
 
