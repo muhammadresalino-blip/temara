@@ -105,3 +105,16 @@ describe("eval konsultasi", () => {
     });
   }
 });
+
+describe("RAG edukasi end-to-end", () => {
+  it("keeps the education pointer through the safety pipeline", async () => {
+    const { cookie, ip } = await startSession();
+    const { status, data } = await send(cookie, ip, "sulit tidur beberapa hari ini");
+
+    expect(status).toBe(200);
+    const message = String(data.message);
+    expect(message).toContain("/education/tidur");
+    // Pointer tidak boleh menambah pertanyaan kedua.
+    expect((message.match(/\?/g) ?? []).length).toBeLessThanOrEqual(1);
+  });
+});

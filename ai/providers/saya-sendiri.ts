@@ -226,6 +226,31 @@ function reply(content: string): AIResponse {
   return { content, finishReason: "stop" };
 }
 
+/**
+ * Menyisipkan pointer sebelum kalimat pertanyaan terakhir.
+ *
+ * `enforceSingleQuestion` di server memotong balasan tepat setelah tanda tanya
+ * pertama, jadi teks yang ditaruh setelah pertanyaan akan hilang.
+ */
+function insertPointer(text: string, pointer: string): string {
+  if (!pointer) return text;
+
+  const question = text.lastIndexOf("?");
+  if (question === -1) return `${text}${pointer}`;
+
+  const sentenceStart = Math.max(
+    text.lastIndexOf(". ", question),
+    text.lastIndexOf("! ", question),
+    text.lastIndexOf("\n", question)
+  );
+  const cut = sentenceStart >= 0 ? sentenceStart + 1 : 0;
+
+  const before = text.slice(0, cut).trim();
+  const after = text.slice(cut).trim();
+
+  return `${before}${pointer}\n\n${after}`;
+}
+
 export class SayaSendiriProvider implements AIProvider {
   readonly name = "saya-sendiri";
 
@@ -249,8 +274,9 @@ export class SayaSendiriProvider implements AIProvider {
     // RAG ringan: tambahkan pointer edukasi yang relevan bila ada. Tidak
     // pernah untuk jalur krisis, dan isinya sudah disanitasi modul retrieval.
     const pointer = buildKnowledgePointer(last) ?? "";
+    const base = matched ? matched.reply : DEFAULT_REPLY;
 
-    return reply(`${matched ? matched.reply : DEFAULT_REPLY}${pointer}`);
+    return reply(insertPointer(base, pointer));
   }
 
   async healthCheck(): Promise<boolean> {

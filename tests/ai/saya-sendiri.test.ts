@@ -50,4 +50,23 @@ describe("SayaSendiriProvider", () => {
 
     expect(result.content).toContain("belum menangkap maksudmu");
   });
+
+  it("adds a relevant education pointer before the question", async () => {
+    const result = await ask(
+      new SayaSendiriProvider(),
+      "sulit tidur beberapa hari ini"
+    );
+
+    expect(result.content).toContain("/education/tidur");
+    // Pointer harus mendahului pertanyaan agar tidak dipotong enforceSingleQuestion.
+    expect(result.content.indexOf("/education/tidur")).toBeLessThan(
+      result.content.lastIndexOf("?")
+    );
+  });
+
+  it("does not add an education pointer to a crisis reply", async () => {
+    const result = await ask(new SayaSendiriProvider(), "aku mau bunuh diri");
+
+    expect(result.content).not.toContain("/education/");
+  });
 });
