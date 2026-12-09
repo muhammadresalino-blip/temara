@@ -106,10 +106,10 @@ self.addEventListener("message", async (event) => {
       messages.push({ role: "user", content: prompt });
 
       const output = await gen(messages, {
-        max_new_tokens: Number(data.maxNewTokens) || 96,
-        temperature: 0.6,
-        top_p: 0.85,
-        repetition_penalty: 1.2,
+        max_new_tokens: Math.min(Number(data.maxNewTokens) || 128, 256),
+        temperature: 0.5,
+        top_p: 0.9,
+        repetition_penalty: 1.15,
         no_repeat_ngram_size: 4,
         do_sample: true,
         return_full_text: false,

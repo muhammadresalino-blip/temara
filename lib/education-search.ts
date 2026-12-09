@@ -15,12 +15,12 @@ export type SearchableTopic = {
 
 /** Daftar lengkap topik edukasi yang tersedia di search. */
 export const EDUCATION_CATEGORIES = [
-  { slug: "stres", title: "Pengelolaan Stres", summary: "Materi tentang stres dan teknik pengelolanya.", keywords: ["stres", "anxiety", "pressure"] },
-  { slug: "tidur", title: "Higiene Tidur", summary: "Materi tentang tidur yang sehat.", keywords: ["tidur", "insomnia", "mandi tidur", "pola"] },
-  { slug: "emosi", title: "Mengenali Emosi", summary: "Materi tentang pengenalan dan pengelolaan emosi.", keywords: ["emosi", "mood", "feeling"] },
-  { slug: "relasi", title: "Berkembang Relasi", summary: "Materi tentang hubungan dengan orang lain.", keywords: ["relasi", "batasan", "sosial"] },
+  { slug: "stres", title: "Pengelolaan Stres", summary: "Materi tentang stres dan teknik pengelolanya.", keywords: ["stres", "cemas", "kecemasan", "panik", "anxiety", "pressure"] },
+  { slug: "tidur", title: "Higiene Tidur", summary: "Materi tentang tidur yang sehat.", keywords: ["tidur", "insomnia", "lelah", "istirahat", "pola"] },
+  { slug: "emosi", title: "Mengenali Emosi", summary: "Materi tentang pengenalan dan pengelolaan emosi.", keywords: ["emosi", "sedih", "marah", "takut", "mood", "feeling"] },
+  { slug: "relasi", title: "Berkembang Relasi", summary: "Materi tentang hubungan dengan orang lain.", keywords: ["relasi", "hubungan", "keluarga", "pasangan", "batasan", "sosial"] },
   { slug: "mencari-bantuan", title: "Mencari Bantuan", summary: "Materi tentang sumber daya bantuan profesional.", keywords: ["mencari bantuan", "psikolog", "profesi"] },
-  { slug: "kebiasaan-sehat", title: "Kebiasaan Sehat", summary: "Materi tentang kebiasaan dan rutinitas sehat.", keywords: ["kebiasaan", "self-care", "rutein"] },
+  { slug: "kebiasaan-sehat", title: "Kebiasaan Sehat", summary: "Materi tentang kebiasaan dan rutinitas sehat.", keywords: ["kebiasaan", "self-care", "rutinitas", "olahraga"] },
 ];
 
 /**

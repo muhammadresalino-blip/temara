@@ -103,6 +103,6 @@ integrity hashes. A fully strict script CSP would require disabling PPR / Cache
 Components and moving all pages to dynamic rendering — a separate architectural
 decision.
 
-Verified against a production build: `/consultation` returns HTTP 200 with the
-CSP header above, 6 external scripts carry `integrity` attributes, and
+Verified against a production build: `/labs` and `/consultation` return HTTP 200
+with the CSP header above, 6 external scripts carry `integrity` attributes, and
 `/ai-worker.js` is served as `application/javascript`.

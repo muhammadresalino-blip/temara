@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LocalAIPanel } from "@/components/LocalAIPanel";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -265,8 +264,13 @@ export default function ConsultationPage() {
         <p className="mt-2 text-sm text-muted-text">
           Ruang dengar yang tenang. Bukan diagnosis, bukan layanan darurat.
         </p>
-
-        <LocalAIPanel />
+        <p className="mt-2 text-sm text-muted-text">
+          Ingin mencoba model AI kecil langsung di perangkatmu?{" "}
+          <Link href="/labs" className="font-medium text-primary underline">
+            Buka Lab AI lokal (eksperimental)
+          </Link>
+          .
+        </p>
 
         {error && (
           <div

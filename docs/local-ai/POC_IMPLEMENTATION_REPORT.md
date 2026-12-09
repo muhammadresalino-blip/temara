@@ -1,6 +1,6 @@
 # POC_IMPLEMENTATION_REPORT.md
 
-Status: PoC implemented, tested in a real browser, and building. Mobile not yet measured.
+Status: PoC implemented at `/labs`, tested in a real browser, and building. Mobile not yet measured.
 
 ## 1. Files created
 
@@ -9,6 +9,9 @@ Status: PoC implemented, tested in a real browser, and building. Mobile not yet 
 | `public/ai-worker.js` | Web Worker: loads Transformers.js + model, runs generation, reports progress/errors, disposes. |
 | `components/AIConsentModal.tsx` | Accessible consent dialog shown before any download. |
 | `components/LocalAIPanel.tsx` | Feature detection, worker lifecycle, progress, test prompt, cancel/reset, safe unavailable state. |
+| `lib/local-ai-knowledge.ts` | Client-safe article matching, local crisis gate, and system-prompt builder. |
+| `modules/knowledge/local-ai-context.ts` | Server-only builder for static education excerpts passed to the panel. |
+| `app/labs/page.tsx` | Experiment page: panel, context source list, scope note, back link. |
 | `docs/local-ai/LOCAL_AI_FEASIBILITY.md` | Feasibility analysis. |
 | `docs/local-ai/MODEL_EVALUATION.md` | Model selection and verified sizes. |
 | `docs/local-ai/BROWSER_COMPATIBILITY.md` | Compatibility approach and test matrix stub. |
@@ -20,7 +23,7 @@ Status: PoC implemented, tested in a real browser, and building. Mobile not yet 
 
 | File | Change |
 | --- | --- |
-| `app/consultation/page.tsx` | Imports and renders `<LocalAIPanel />` after the page intro. Existing logic untouched. |
+| `app/consultation/page.tsx` | Removed the panel; added a link to `/labs`. Consultation logic untouched. |
 | `eslint.config.mjs` | Ignores `public/**` (standalone browser worker with worker globals). |
 
 ## 3. Model
@@ -46,10 +49,12 @@ coherent Indonesian. This matches known `q4f16` WebGPU issues on some GPUs. See
 | Types | `npm run typecheck` | Pass |
 | Lint | `npm run lint` | Pass |
 | Build | `npm run build` | Pass — 23 routes generated |
-| Tests | `npx vitest run` | **361/361 pass, 23 files** |
+| Tests | `npx vitest run` | **447/447 pass, 30 files** |
 
 Included in those tests: the real consultation page render plus axe-core
-serious/critical check, now with the local AI panel mounted.
+serious/critical check, unit tests for the knowledge matcher/crisis gate, and a
+render check for `/labs` (including that `/consultation` no longer embeds the
+panel).
 
 ### Real browser run (Chromium in the OpenCode desktop app, WebGPU)
 
@@ -57,7 +62,7 @@ The PoC was exercised end-to-end against `npm run dev`:
 
 | Step | Result |
 | --- | --- |
-| Panel renders on `/consultation` | Pass; shows model, size, WebGPU status |
+| Panel renders on `/labs` | Pass; shows model, size, WebGPU status |
 | Consent dialog | Opens, focuses the confirm button, Escape/cancel work |
 | Download progress | Advances (0% → 100%) in the worker |
 | Model load (`q4`) | Ready after **≈189 s** (~750 MB first download + init) |
@@ -94,18 +99,21 @@ These are required before any production decision.
    300 s. UI provides cancel, a "slow device" note, and a 96-token cap.
 3. **Memory pressure on mobile.** Terminating the worker releases the model; the
    browser may still keep downloaded files in cache.
-4. **Indonesian quality unproven.** System prompt forbids diagnosis,
-   prescriptions, and invented hotline numbers; Temara's safety engine remains
-   the authority.
+4. **Indonesian quality unproven.** The system prompt forbids diagnosis,
+   prescriptions, and invented hotline numbers; risky messages are blocked by a
+   local crisis gate before inference; Temara's safety engine remains the
+   authority.
 5. **Local AI external origins are allow-listed in production CSP.** Only
    jsDelivr and Hugging Face hosts were added; no conversation data is sent to
    them.
+6. **Education context is short.** At most one article excerpt is added to the
+   prompt, and `mencari-bantuan` is excluded until its numbers are verified.
 
 ## 7. How to try it (development)
 
 ```bash
 npm run dev
-# open http://localhost:3000/consultation
+# open http://localhost:3000/labs
 # click "Coba AI lokal" → consent → wait for download → send a test prompt
 ```
 

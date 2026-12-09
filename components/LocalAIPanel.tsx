@@ -1,6 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import {
+  buildLocalAISystemPrompt,
+  detectLocalCrisis,
+  LOCAL_CRISIS_REPLY,
+  selectLocalKnowledge,
+  type LocalKnowledgeEntry,
+} from "@/lib/local-ai-knowledge";
 import { AIConsentModal } from "./AIConsentModal";
 
 /**
@@ -17,12 +25,6 @@ import { AIConsentModal } from "./AIConsentModal";
 const MODEL_LABEL = "Qwen2.5-0.5B-Instruct";
 const MODEL_DTYPE = "ONNX q4";
 const MODEL_SIZE = "± 750 MB";
-
-const SYSTEM_PROMPT =
-  "Kamu adalah pendamping yang tenang dan empatik untuk Temara. " +
-  "Jawab dalam bahasa Indonesia, singkat (maksimal 4 kalimat), dan ajukan satu pertanyaan lanjutan. " +
-  "Jangan memberi diagnosis, resep, atau nomor telepon. " +
-  "Jika pengguna menyebut bahaya atau keinginan menyakiti diri, sarankan menghubungi orang tepercaya atau layanan darurat setempat.";
 
 // Browser-only values are read through useSyncExternalStore so server rendering
 // stays consistent and React does not see a hydration mismatch.
@@ -46,7 +48,15 @@ type WorkerMessage =
   | { type: "error"; message: string }
   | { type: "disposed" };
 
-export function LocalAIPanel() {
+export function LocalAIPanel({
+  knowledge = [],
+}: {
+  /**
+   * Ringkasan artikel edukasi dari server. Jika kosong, model tetap berjalan
+   * tanpa konteks tambahan. Tidak ada teks pengguna yang ikut dikirim.
+   */
+  knowledge?: readonly LocalKnowledgeEntry[];
+}) {
   const [status, setStatus] = useState<PanelStatus>("idle");
   const [consentOpen, setConsentOpen] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -55,6 +65,9 @@ export function LocalAIPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("Saya merasa cemas akhir-akhir ini.");
   const [response, setResponse] = useState("");
+  const [contextUsed, setContextUsed] = useState<LocalKnowledgeEntry | null>(
+    null
+  );
 
   const workerRef = useRef<Worker | null>(null);
 
@@ -173,22 +186,37 @@ export function LocalAIPanel() {
 
       setError(null);
       setResponse("");
+      setContextUsed(null);
+
+      // Panel lokal tidak melewati pipeline keselamatan server. Pesan berisiko
+      // tidak diserahkan ke model kecil; tampilkan balasan aman tanpa angka.
+      if (detectLocalCrisis(text)) {
+        setNotice(
+          "Pesan ini tidak diteruskan ke model. Bila kamu dalam bahaya, hubungi orang tepercaya atau layanan darurat setempat."
+        );
+        setResponse(LOCAL_CRISIS_REPLY);
+        return;
+      }
+
+      const entry = selectLocalKnowledge(text, knowledge);
+      setContextUsed(entry);
       setStatus("generating");
       workerRef.current.postMessage({
         type: "generate",
         prompt: text,
-        system: SYSTEM_PROMPT,
+        system: buildLocalAISystemPrompt(entry),
         device: webgpu ? "webgpu" : "wasm",
-        maxNewTokens: 96,
+        maxNewTokens: 128,
       });
     },
-    [prompt, status, webgpu]
+    [knowledge, prompt, status, webgpu]
   );
 
   const cancel = useCallback(() => {
     terminate();
     setProgress(null);
     setProgressLabel("");
+    setContextUsed(null);
     setStatus("idle");
     setNotice(
       "Proses dihentikan dan model dilepas dari memori. Kamu bisa memulainya lagi kapan saja."
@@ -201,6 +229,7 @@ export function LocalAIPanel() {
     setProgressLabel("");
     setError(null);
     setResponse("");
+    setContextUsed(null);
     setPrompt("");
     setStatus("idle");
     setNotice("Sesi AI lokal dibersihkan dari tab ini.");
@@ -216,7 +245,9 @@ export function LocalAIPanel() {
       </h2>
       <p className="mt-2 text-sm text-muted-text">
         Uji apakah perangkat ini bisa menjalankan model bahasa kecil langsung di
-        browser. Tidak ada teks percakapan yang dikirim untuk inferensi.
+        browser. Tidak ada teks percakapan yang dikirim untuk inferensi. Model
+        boleh merujuk ringkasan artikel edukasi yang sudah dibundel; tidak ada
+        pencarian internet saat menjawab.
       </p>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-text">
@@ -360,6 +391,18 @@ export function LocalAIPanel() {
         >
           {response || "…"}
         </div>
+      )}
+
+      {contextUsed && (response || status === "generating") && (
+        <p role="note" className="mt-2 text-xs text-muted-text">
+          Konteks lokal:{" "}
+          <Link
+            href={`/education/${contextUsed.slug}`}
+            className="font-medium text-primary underline"
+          >
+            {contextUsed.title}
+          </Link>
+        </p>
       )}
 
       {(status === "ready" ||

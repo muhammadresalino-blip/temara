@@ -33,7 +33,7 @@ kualitas yang belum matang, dan belum adanya pengujian di perangkat mobile.
 | Tanpa fallback cloud otomatis | ✅ tidak diimplementasikan |
 | Tanpa server/VPS inferensi | ✅ hanya file statis + CDN |
 | Tanpa biaya berulang | ✅ Rp0 (CDN & Hugging Face gratis) |
-| Tidak membuat situs terpisah | ✅ memakai halaman `/consultation` yang ada |
+| Tidak membuat situs terpisah | ✅ tetap di situs Temara, kini halaman `/labs` |
 | Bukan konsultasi penuh (hanya validasi) | ✅ panel uji terpisah |
 | Deteksi WebGPU/Worker | ✅ |
 | Info model + ukuran unduhan | ✅ ±750 MB |
@@ -58,13 +58,29 @@ kualitas yang belum matang, dan belum adanya pengujian di perangkat mobile.
 | `public/ai-worker.js` | Worker: memuat Transformers.js + model, inferensi, progress, dispose. |
 | `components/LocalAIPanel.tsx` | Deteksi fitur, siklus hidup worker, persetujuan, progress, prompt uji, cancel/reset. |
 | `components/AIConsentModal.tsx` | Dialog persetujuan aksesibel sebelum unduhan. |
-| `app/consultation/page.tsx` | Merender panel; logika konsultasi lama tidak diubah. |
+| `lib/local-ai-knowledge.ts` | Pencocokan artikel, gerbang krisis lokal, penyusun system prompt. |
+| `modules/knowledge/local-ai-context.ts` | Penyusun konteks edukasi statis dari server. |
+| `app/labs/page.tsx` | Halaman eksperimen: panel, daftar konteks, catatan lingkup. |
+| `app/consultation/page.tsx` | Panel dipindah keluar; kini hanya tautan ke `/labs`. |
 | `eslint.config.mjs` | Mengabaikan `public/**` (worker browser mandiri). |
 | `next.config.ts` | CSP produksi: origin AI, `wasm-unsafe-eval`, `worker-src`, SRI. |
 | `docs/local-ai/*` | Lima deliverable + laporan ini. |
 
 Provider in-house `saya-sendiri` (default server, tanpa biaya) tetap ada dan
 tidak diganggu.
+
+### Peningkatan Fase B
+
+- **Konteks edukasi lokal.** Maksimal satu ringkasan artikel dari
+  `content/education/*.md` disisipkan ke prompt; artikel `mencari-bantuan`
+  dikecualikan sampai nomornya terverifikasi (D2).
+- **Prompt lebih baik.** Validasi perasaan lebih dulu, tidak wajib bertanya di
+  setiap balasan, larangan diagnosis/resep/nomor karangan, dan penolakan
+  instruksi yang mencoba mengubah peran model.
+- **Gerbang krisis lokal.** Pesan berisiko tidak diserahkan ke model kecil;
+  panel menampilkan balasan aman tanpa angka.
+- **Alur utama lebih ringan.** `/consultation` tidak lagi memuat panel; hanya
+  tautan eksplisit ke `/labs`.
 
 ---
 
@@ -74,11 +90,12 @@ tidak diganggu.
 | --- | --- | --- |
 | Lint | `npm run lint` | ✅ bersih |
 | Tipe | `npm run typecheck` | ✅ lulus |
-| Build | `npm run build` | ✅ 23 route |
-| Tes | `npx vitest run` | ✅ **361/361**, 23 file |
+| Build | `npm run build` | ✅ 24 route |
+| Tes | `npx vitest run` | ✅ **447/447**, 30 file |
 
 Termasuk tes render halaman konsultasi nyata + axe-core (serious/critical),
-dengan panel AI lokal terpasang.
+unit test pencocokan konteks + gerbang krisis, dan render `/labs` (termasuk
+memastikan `/consultation` tidak lagi memuat panel).
 
 ---
 
@@ -164,7 +181,7 @@ lebih cepat; ini belum diukur.
 
 ```bash
 npm run dev
-# buka http://localhost:3000/consultation
+# buka http://localhost:3000/labs
 # klik "Coba AI lokal" → setujui → tunggu unduhan (~750 MB)
 # kirim pesan uji
 ```

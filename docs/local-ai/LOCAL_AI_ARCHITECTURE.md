@@ -5,8 +5,9 @@ Status: proof-of-concept architecture. Not production-enabled.
 ## 1. Components
 
 ```
-app/consultation/page.tsx
-  └─ <LocalAIPanel />                    (client component)
+app/labs/page.tsx                        (server component)
+  ├─ getLocalAIKnowledge()               static article excerpts (no user data)
+  └─ <LocalAIPanel knowledge={...} />    (client component)
         ├─ <AIConsentModal />            consent gate before download
         └─ Web Worker: /ai-worker.js     inference off the UI thread
               └─ @huggingface/transformers (from jsDelivr)
@@ -20,8 +21,12 @@ Files:
 - `components/LocalAIPanel.tsx` — feature detection, worker lifecycle, consent,
   progress UI, test prompt, cancel/reset.
 - `components/AIConsentModal.tsx` — accessible consent dialog.
-- `app/consultation/page.tsx` — renders the panel; existing consultation logic
-  is untouched.
+- `lib/local-ai-knowledge.ts` — client-safe matching, crisis gate, and system
+  prompt builder.
+- `modules/knowledge/local-ai-context.ts` — server-only builder for the static
+  education excerpts.
+- `app/labs/page.tsx` — renders the panel. `/consultation` only links to it, so
+  the primary flow stays light and never downloads a model implicitly.
 
 ## 2. Data flow
 
@@ -45,12 +50,15 @@ postMessage({ type: "ready" })
         │
         ▼
 User submits a test prompt
+        │  1. local crisis gate (no risky text reaches the model)
+        │  2. local keyword match against bundled article excerpts
+        │  3. system prompt = base rules + at most one article excerpt
         │  { type: "generate", prompt, system, device }
         ▼
 Worker generates on-device → postMessage({ type: "result", content })
         │
         ▼
-Panel renders the reply in the tab
+Panel renders the reply in the tab, plus a link to the matched article
 ```
 
 Cancel/reset terminates the worker; the model is released from memory.
@@ -59,6 +67,13 @@ Cancel/reset terminates the worker; the model is released from memory.
 
 - The worker never posts conversation text anywhere except back to the page.
 - There is no fetch of a Temara inference endpoint for local AI.
+- The education context is static text built on the server from
+  `content/education/*.md`; it contains no user data and is sent to the client
+  with the page, not requested per message.
+- `mencari-bantuan` is excluded from model context until the crisis-resource
+  ledger is verified (D2).
+- The panel gates risky messages locally before inference, because this panel
+  does not pass through the server safety pipeline.
 - Temara's existing safety engine and consultation service are not bypassed or
   replaced. The local panel is an isolated PoC, not the consultation backend.
 - The local model is **not** trusted as a safety authority.
@@ -88,14 +103,16 @@ Only code and model files are fetched. No user conversation payloads.
 3. Download/init error → error shown, worker discarded, retry available.
 4. Generation error → error shown, status returns to a recoverable state.
 5. User cancel → worker terminated, model released.
-6. Production CSP → allow-lists jsDelivr and Hugging Face hosts, so the download
+6. Risky message → local crisis gate answers without invoking the model and
+   without inventing phone numbers.
+7. Production CSP → allow-lists jsDelivr and Hugging Face hosts, so the download
    works in production. `script-src` keeps `'unsafe-inline'` for the reasons in
    `LOCAL_AI_FEASIBILITY.md` §7.
 
 ## 7. Integration invariants
 
 - Existing consultation flow, safety review, action-plan gate, CSP, and routing
-  are unchanged.
+  are unchanged; `/consultation` only links to `/labs`.
 - The panel is additive and can be removed without touching server code.
-- `npm run typecheck`, `npm run lint`, `npm run build`, and the 361-test suite
-  remain green with the panel present.
+- `npm run typecheck`, `npm run lint`, `npm run build`, and the test suite remain
+  green with the panel present.
