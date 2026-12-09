@@ -1,3 +1,4 @@
+import { buildKnowledgePointer } from "@/lib/knowledge";
 import {
   type AIProvider,
   type AIRequest,
@@ -245,7 +246,11 @@ export class SayaSendiriProvider implements AIProvider {
       rule.patterns.some((pattern) => pattern.test(last))
     );
 
-    return reply(matched ? matched.reply : DEFAULT_REPLY);
+    // RAG ringan: tambahkan pointer edukasi yang relevan bila ada. Tidak
+    // pernah untuk jalur krisis, dan isinya sudah disanitasi modul retrieval.
+    const pointer = buildKnowledgePointer(last) ?? "";
+
+    return reply(`${matched ? matched.reply : DEFAULT_REPLY}${pointer}`);
   }
 
   async healthCheck(): Promise<boolean> {
