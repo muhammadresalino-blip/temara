@@ -49,12 +49,13 @@ coherent Indonesian. This matches known `q4f16` WebGPU issues on some GPUs. See
 | Types | `npm run typecheck` | Pass |
 | Lint | `npm run lint` | Pass |
 | Build | `npm run build` | Pass — 23 routes generated |
-| Tests | `npx vitest run` | **447/447 pass, 30 files** |
+| Tests | `npx vitest run` | **450/450 pass, 31 files** |
 
 Included in those tests: the real consultation page render plus axe-core
-serious/critical check, unit tests for the knowledge matcher/crisis gate, and a
+serious/critical check, unit tests for the knowledge matcher/crisis gate, a
 render check for `/labs` (including that `/consultation` no longer embeds the
-panel).
+panel), and a fake-worker integration test proving the selected article reaches
+the system prompt while risky messages never reach the model.
 
 ### Real browser run (Chromium in the OpenCode desktop app, WebGPU)
 

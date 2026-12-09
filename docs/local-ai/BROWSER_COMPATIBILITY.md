@@ -58,7 +58,7 @@ default until the target device matrix proves otherwise.
 ## 5. Accessibility checks
 
 The consultation page test still runs axe-core against the real page. The `/labs`
-page has its own render tests, and the full suite (447 tests, 30 files) passes,
+page has its own render tests, and the full suite (450 tests, 31 files) passes,
 including the axe "no serious/critical violations" check. The consent dialog
 uses `role="dialog"`, `aria-modal`, labelled title/description, Escape to close,
 and focus moved to the confirm button.
