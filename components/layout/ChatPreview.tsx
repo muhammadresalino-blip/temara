@@ -244,6 +244,13 @@ export default function ChatPreview() {
           &#10148;
         </button>
       </form>
+
+      <p className="mt-2.5 text-center text-xs text-muted-text">
+        Butuh ruang lebih lengkap?{" "}
+        <Link href="/consultation" className="font-medium text-primary underline">
+          Lanjutkan di konsultasi
+        </Link>
+      </p>
     </div>
   );
 }

@@ -58,16 +58,19 @@ const TOPIC_RULES: TopicRule[] = [
       "menyusunnya dengan sempurna.",
   },
   {
+    topic: "tidur dan perawatan diri",
+    patterns: [
+      /\b(tidur|insomnia|begadang|ngantuk|susah tidur|sulit tidur)\b/,
+      /\b(olahraga|makan|minum|mandi|kesehatan fisik)\b/,
+    ],
+    reply:
+      "Tidur, makan, dan gerak ringan memang berpengaruh besar pada mood. " +
+      "Kalau boleh tahu, bagaimana pola tidurmu akhir-akhir ini?",
+  },
+  {
     topic: "pekerjaan",
     patterns: [
-      /kerja/,
-      /kantor/,
-      /atasan/,
-      /\bbos\b/,
-      /lembur/,
-      /karier/,
-      /cuti/,
-      /promosi/,
+      /\b(kerja|kerjaan|pekerjaan|bekerja|kantor|atasan|bos|lembur|karier|karir|deadline|magang|resign|phk)\b/,
     ],
     reply:
       "Tekanan di tempat kerja bisa terasa berat, terutama kalau tuntutannya " +
@@ -76,89 +79,9 @@ const TOPIC_RULES: TopicRule[] = [
       "akhir-akhir ini?",
   },
   {
-    topic: "keluarga",
-    patterns: [
-      /keluarga/,
-      /orang tua/,
-      /\bibu\b/,
-      /\bayah\b/,
-      /\banak\b/,
-      /saudara/,
-      /suami/,
-      /istri/,
-    ],
-    reply:
-      "Keluarga bisa menjadi sumber dukungan, tetapi juga sumber tekanan. " +
-      "Tidak apa-apa kalau perasaanmu campur aduk soal ini. Apa yang paling " +
-      "ingin kamu pahami dari situasinya?",
-  },
-  {
-    topic: "tidur dan perawatan diri",
-    patterns: [
-      /tidur/,
-      /insomnia/,
-      /begadang/,
-      /olahraga/,
-      /makan/,
-      /minum/,
-      /mandi/,
-      /\benergi\b/,
-    ],
-    reply:
-      "Tidur, makan, dan gerak ringan memang berpengaruh besar pada mood. " +
-      "Kalau boleh tahu, bagaimana pola tidurmu akhir-akhir ini?",
-  },
-  {
-    topic: "kecemasan",
-    patterns: [/cemas/, /khawatir/, /resah/, /gelisah/, /panik/],
-    reply:
-      "Perasaan cemas itu valid dan banyak orang mengalaminya. Kalau kamu mau, " +
-      "coba teknik grounding: sebutkan 5 hal yang bisa kamu lihat, 4 yang bisa " +
-      "disentuh, dan 3 yang bisa didengar. Bagaimana rasanya setelah mencoba?",
-  },
-  {
-    topic: "kesedihan",
-    patterns: [/sedih/, /murung/, /kehilangan harapan/, /putus asa/, /hampa/],
-    reply:
-      "Aku turut prihatin kamu merasa sedih. Perasaan itu berat, dan kamu tidak " +
-      "harus menghadapinya sendirian. Kalau kamu berkenan, ceritakan apa yang " +
-      "paling membuatmu sedih belakangan ini.",
-  },
-  {
-    topic: "tujuan dan impian",
-    patterns: [/impian/, /mimpi/, /target/, /ingin jadi/, /tujuan/, /cita-cita/],
-    reply:
-      "Punya tujuan bisa memberi arah, tetapi tujuan besar sering terasa " +
-      "menakutkan. Coba pecah menjadi satu langkah kecil yang bisa kamu ambil " +
-      "hari ini. Langkah apa yang paling mungkin sekarang?",
-  },
-  {
-    topic: "hubungan",
-    patterns: [
-      /pacar/,
-      /pasangan/,
-      /pernikahan/,
-      /putus/,
-      /romantis/,
-      /\bdate\b/,
-      /cinta/,
-    ],
-    reply:
-      "Hubungan dekat bisa menghadirkan kebahagiaan sekaligus kebingungan. " +
-      "Tidak ada jawaban yang berlaku untuk semua orang. Apa yang sebenarnya " +
-      "kamu butuhkan dari hubungan ini?",
-  },
-  {
     topic: "studi",
     patterns: [
-      /studi/,
-      /kampus/,
-      /kuliah/,
-      /ujian/,
-      /sekolah/,
-      /belajar/,
-      /skripsi/,
-      /tugas/,
+      /\b(kuliah|kampus|sekolah|ujian|skripsi|tugas|belajar|studi|nilai|dosen|guru|kelas|wisuda)\b/,
     ],
     reply:
       "Tekanan studi sering terasa menumpuk, apalagi saat ujian atau tenggat. " +
@@ -166,38 +89,107 @@ const TOPIC_RULES: TopicRule[] = [
       "Bagian mana yang paling sulit kamu mulai?",
   },
   {
+    topic: "tekanan sosial dan perundungan",
+    patterns: [
+      /\b(diejek|dibully|bully|bullying|tekanan sosial|peer pressure|dihina|direndahkan)\b/,
+    ],
+    reply:
+      "Diperlakukan buruk oleh orang lain bukan salahmu, dan kamu berhak merasa " +
+      "tidak nyaman. Kalau memungkinkan, ceritakan pada orang dewasa atau teman " +
+      "yang kamu percaya. Apa yang paling berat dari situasi itu?",
+  },
+  {
+    topic: "keluarga",
+    patterns: [
+      /\b(keluarga|orang tua|ibu|ayah|mama|papa|bapak|anak|saudara|kakak|adik|suami|istri|nenek|kakek)\b/,
+    ],
+    reply:
+      "Keluarga bisa menjadi sumber dukungan, tetapi juga sumber tekanan. " +
+      "Tidak apa-apa kalau perasaanmu campur aduk soal ini. Apa yang paling " +
+      "ingin kamu pahami dari situasinya?",
+  },
+  {
+    topic: "hubungan romantis",
+    patterns: [
+      /\b(pacar|pasangan|pernikahan|menikah|putus cinta|putus hubungan|mantan|hubungan|cinta|romantis|date|nikah)\b/,
+    ],
+    reply:
+      "Hubungan dekat bisa menghadirkan kebahagiaan sekaligus kebingungan. " +
+      "Tidak ada jawaban yang berlaku untuk semua orang. Apa yang sebenarnya " +
+      "kamu butuhkan dari hubungan ini?",
+  },
+  {
+    topic: "pertemanan dan kesepian",
+    patterns: [
+      /\b(teman|sahabat|sendiri|kesepian|sepi|tidak punya teman|dijauhi)\b/,
+    ],
+    reply:
+      "Merasa sendirian itu berat, dan menceritakannya sudah langkah yang berarti. " +
+      "Kamu tidak harus menghadapinya sendiri. Adakah satu orang yang dulu atau " +
+      "sekarang membuatmu merasa lebih aman?",
+  },
+  {
+    topic: "kecemasan",
+    patterns: [
+      /\b(cemas|kecemasan|khawatir|resah|gelisah|panik|overthinking|overthink)\b/,
+    ],
+    reply:
+      "Perasaan cemas itu valid dan banyak orang mengalaminya. Kalau kamu mau, " +
+      "coba teknik grounding: sebutkan 5 hal yang bisa kamu lihat, 4 yang bisa " +
+      "disentuh, dan 3 yang bisa didengar. Bagaimana rasanya setelah mencoba?",
+  },
+  {
+    topic: "kesedihan dan kehilangan",
+    patterns: [
+      /\b(sedih|murung|depresi|hampa|kosong|kehilangan|berkabung|menangis|nangis|putus asa)\b/,
+    ],
+    reply:
+      "Aku turut prihatin kamu merasa sedih. Perasaan itu berat, dan kamu tidak " +
+      "harus menghadapinya sendirian. Kalau kamu berkenan, ceritakan apa yang " +
+      "paling membuatmu sedih belakangan ini.",
+  },
+  {
+    topic: "kemarahan",
+    patterns: [/\b(marah|kesal|jengkel|benci|muak|emosi|mendidih)\b/],
+    reply:
+      "Marah itu sinyal yang wajar, biasanya muncul ketika ada batas yang " +
+      "dilewati. Sebelum bereaksi, coba tarik napas panjang dan beri jeda " +
+      "sebentar. Apa yang memicu kemarahanmu tadi?",
+  },
+  {
+    topic: "rasa percaya diri",
+    patterns: [
+      /\b(insecure|percaya diri|tidak pantas|bodoh|jelek|malu|tubuhku|berat badan|gemuk|kurus)\b/,
+    ],
+    reply:
+      "Merasa kurang baik tentang diri sendiri itu umum, tetapi perasaan itu " +
+      "tidak selalu benar. Coba catat satu hal kecil yang sudah kamu lakukan dengan baik hari ini. " +
+      "Apa yang biasanya membuatmu membandingkan dirimu dengan orang lain?",
+  },
+  {
+    topic: "motivasi",
+    patterns: [
+      /\b(malas|menunda|prokrastinasi|tidak semangat|motivasi|bosan|lelah jiwa)\b/,
+    ],
+    reply:
+      "Kehilangan semangat bisa jadi tanda kamu butuh istirahat, bukan tanda gagal. " +
+      "Coba pilih satu langkah sangat kecil yang bisa selesai dalam lima menit. " +
+      "Apa satu hal yang paling ingin kamu mulai lagi?",
+  },
+  {
     topic: "keuangan",
-    patterns: [/uang/, /piutang/, /hutang/, /tabungan/, /gaji/, /bonus/, /biaya/],
+    patterns: [
+      /\b(uang|keuangan|hutang|utang|piutang|tabungan|gaji|biaya|mahal|miskin)\b/,
+    ],
     reply:
       "Soal uang bisa menjadi sumber stres yang nyata. Coba catat tiga hal " +
       "saja: pemasukan, pengeluaran, dan yang ingin kamu sisihkan. Apa yang " +
       "paling mengganggu pikiranmu soal ini?",
   },
   {
-    topic: "tekanan sosial",
-    patterns: [/tekanan sosial/, /peer pressure/, /ikut kelompok/, /dijauhi/],
-    reply:
-      "Tekanan dari lingkungan bisa membuat kita merasa harus selalu mengikuti. " +
-      "Ingat bahwa setiap orang punya tempo sendiri. Dalam situasi apa kamu " +
-      "paling merasakan tekanan itu?",
-  },
-  {
-    topic: "minat dan hobi",
-    patterns: [/musik/, /baca/, /film/, /masak/, /hobi/, /melukis/, /berkebun/],
-    reply:
-      "Minat dan hobi bisa menjadi ruang aman untuk mengisi ulang tenaga. " +
-      "Senang kamu punya hal yang bisa dinikmati. Apa yang paling sering kamu " +
-      "lakukan untuk bersantai?",
-  },
-  {
     topic: "teknologi dan media sosial",
     patterns: [
-      /media sosial/,
-      /instagram/,
-      /tiktok/,
-      /youtube/,
-      /\bgame\b/,
-      /scrolling/,
+      /\b(media sosial|instagram|tiktok|youtube|game|handphone|hp|scrolling|layar)\b/,
     ],
     reply:
       "Media sosial dan layar bisa menyambungkan, tetapi juga menguras. Coba " +
@@ -205,8 +197,20 @@ const TOPIC_RULES: TopicRule[] = [
       "biasanya membuatmu merasa lebih tenang setelah memakainya?",
   },
   {
+    topic: "minat dan hobi",
+    patterns: [
+      /\b(musik|baca|film|nonton|masak|hobi|melukis|berkebun|main game)\b/,
+    ],
+    reply:
+      "Minat dan hobi bisa menjadi ruang aman untuk mengisi ulang tenaga. " +
+      "Senang kamu punya hal yang bisa dinikmati. Apa yang paling sering kamu " +
+      "lakukan untuk bersantai?",
+  },
+  {
     topic: "masa sulit",
-    patterns: [/masalah/, /masa sulit/, /susah/, /terjebak/, /kewalahan/, /stres/],
+    patterns: [
+      /\b(masalah|sulit|susah|berat|kewalahan|terjebak|stres|stress|tekanan|bingung|tidak tahu)\b/,
+    ],
     reply:
       "Masa sulit memang bisa datang tanpa aba-aba. Kamu tidak harus " +
       "menyelesaikannya sekaligus. Apa satu hal kecil yang paling terasa " +
@@ -224,6 +228,22 @@ const DEFAULT_REPLY =
 
 function reply(content: string): AIResponse {
   return { content, finishReason: "stop" };
+}
+
+/**
+ * Normalisasi ringan: huruf kecil, tanpa diacritic/tanda baca, dan karakter
+ * berulang ("sedihhh" -> "sedih"). Cukup untuk membuat pencocokan lebih toleran
+ * tanpa menjadi stemmer penuh.
+ */
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/(.)\1{2,}/g, "$1")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -256,14 +276,14 @@ export class SayaSendiriProvider implements AIProvider {
 
   async generateResponse(request: AIRequest): Promise<AIResponse> {
     const messages = request.messages ?? [];
-    const last = (messages[messages.length - 1]?.content ?? "").toLowerCase();
+    const last = normalize(messages[messages.length - 1]?.content ?? "");
 
     // Keselamatan lebih dulu, sebelum aturan topik apa pun.
     if (CRISIS_PATTERNS.some((pattern) => pattern.test(last))) {
       return reply(CRISIS_REPLY);
     }
 
-    if (last.trim().length < 3 || /^[^\p{L}\p{N}]+$/u.test(last)) {
+    if (last.length < 3) {
       return reply(SHORT_REPLY);
     }
 

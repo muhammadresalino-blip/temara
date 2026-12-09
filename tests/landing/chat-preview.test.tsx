@@ -39,6 +39,14 @@ function typeAndSend(text: string) {
 }
 
 describe("landing chat preview", () => {
+  it("links to the full consultation", () => {
+    render(<ChatPreview />);
+
+    expect(
+      screen.getByRole("link", { name: /Lanjutkan di konsultasi/i })
+    ).toHaveAttribute("href", "/consultation");
+  });
+
   it("shows the sample conversation and the composer", () => {
     render(<ChatPreview />);
 

@@ -69,4 +69,33 @@ describe("SayaSendiriProvider", () => {
 
     expect(result.content).not.toContain("/education/");
   });
+
+  it("routes loneliness to the friendship topic", async () => {
+    const result = await ask(new SayaSendiriProvider(), "aku kesepian banget");
+
+    expect(result.content).toContain("sendirian");
+  });
+
+  it("normalises repeated characters before matching", async () => {
+    const result = await ask(new SayaSendiriProvider(), "aku sedihhhh banget");
+
+    expect(result.content.toLowerCase()).toContain("sedih");
+  });
+
+  it("answers anger without pretending to be a clinician", async () => {
+    const result = await ask(new SayaSendiriProvider(), "aku marah banget");
+
+    expect(result.content.toLowerCase()).toContain("marah");
+    expect(result.content).not.toMatch(/diagnosis|resep/i);
+  });
+
+  it("still answers a plain greeting after a heavy topic", async () => {
+    const provider = new SayaSendiriProvider();
+
+    await ask(provider, "aku kesepian");
+    const second = await ask(provider, "halo");
+
+    expect(second.content.toLowerCase()).toContain("selamat datang di temara");
+    expect(second.content).not.toContain("sendirian");
+  });
 });
