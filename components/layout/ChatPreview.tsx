@@ -159,19 +159,28 @@ export default function ChatPreview() {
         {messages.map((message, index) => (
           <div
             key={index}
-            className={
+            className={`${
               message.role === "user"
                 ? "ml-auto max-w-[85%] rounded-[20px] rounded-br-md bg-primary px-4 py-3 text-base leading-normal text-on-primary"
                 : "mr-auto max-w-[85%] rounded-[20px] rounded-bl-md bg-accent-soft px-4 py-3 text-base leading-normal text-text"
-            }
+            } ${
+              index < INITIAL_MESSAGES.length
+                ? `rise rise-${index + 1}`
+                : "rise"
+            }`}
           >
             {message.content}
           </div>
         ))}
 
         {sending && (
-          <div className="mr-auto max-w-[85%] rounded-[20px] rounded-bl-md bg-accent-soft px-4 py-3 text-base leading-normal text-muted-text">
-            Temara sedang menulis…
+          <div className="rise mr-auto flex max-w-[85%] items-center gap-2 rounded-[20px] rounded-bl-md bg-accent-soft px-4 py-3 text-base leading-normal text-muted-text">
+            Temara sedang menulis
+            <span aria-hidden="true" className="flex items-center gap-1">
+              <span className="typing-dot size-1.5 rounded-full bg-current" />
+              <span className="typing-dot size-1.5 rounded-full bg-current" />
+              <span className="typing-dot size-1.5 rounded-full bg-current" />
+            </span>
           </div>
         )}
       </div>
@@ -180,7 +189,7 @@ export default function ChatPreview() {
         <div
           role="dialog"
           aria-label="Persetujuan sebelum mulai"
-          className="mt-3 rounded-[18px] border border-border bg-background p-3 text-sm"
+          className="rise mt-3 rounded-[18px] border border-border bg-background p-3 text-sm"
         >
           <p className="text-text">
             Demo ini memproses pesanmu secara sementara dan anonim, serta bukan
@@ -239,7 +248,7 @@ export default function ChatPreview() {
           type="submit"
           aria-label="Kirim pesan"
           disabled={sending || input.trim().length === 0}
-          className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-primary text-on-primary disabled:cursor-not-allowed disabled:opacity-60 btn-focus"
+          className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-primary text-on-primary transition-transform duration-150 hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 btn-focus"
         >
           &#10148;
         </button>
