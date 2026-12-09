@@ -18,7 +18,12 @@ export interface AIProviderConfig {
   supportsSystemPrompt: boolean;
 }
 
-export const DEFAULT_PROVIDER: AiProviderName = "mock";
+/**
+ * Default produksi: provider in-house. Tidak butuh API key, tidak menghubungi
+ * jaringan, dan tidak mengirim data pengguna ke pihak ketiga. Provider luar
+ * tetap harus dipilih eksplisit lewat `AI_PROVIDER` setelah review DPA (D8).
+ */
+export const DEFAULT_PROVIDER: AiProviderName = "saya-sendiri";
 
 export const AVAILABLE_PROVIDERS: AiProviderName[] = [
   "mock",
@@ -27,6 +32,21 @@ export const AVAILABLE_PROVIDERS: AiProviderName[] = [
   "9router",
   "saya-sendiri",
 ];
+
+/**
+ * Provider yang berjalan dari aturan tetap, bukan model bahasa generatif.
+ * UI wajib memberi label yang jujur untuk provider ini.
+ */
+export const RULE_BASED_PROVIDERS: readonly AiProviderName[] = [
+  "mock",
+  "saya-sendiri",
+];
+
+export function isRuleBasedProvider(
+  provider: AiProviderName = getActiveProvider()
+): boolean {
+  return RULE_BASED_PROVIDERS.includes(provider);
+}
 
 const PROVIDER_CONFIGS: Record<AiProviderName, AIProviderConfig> = {
   mock: {
@@ -79,6 +99,11 @@ export function getActiveProvider(): AiProviderName {
 /** True whenever the configured provider is the built-in mock. */
 export function isDemoMode(): boolean {
   return getActiveProvider() === "mock";
+}
+
+/** True whenever the active provider is rule-based, not generative. */
+export function isRuleBasedMode(): boolean {
+  return isRuleBasedProvider();
 }
 
 /** API key yang sudah diresolusi (AI_API_KEY, lalu alias AI_PROVIDER_KEY). */

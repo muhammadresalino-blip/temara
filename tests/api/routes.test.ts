@@ -277,8 +277,10 @@ describe("POST /api/v1/consultations/messages", () => {
     const data = await response.json();
     expect(data.safety.status).toBe("normal");
     expect(typeof data.message).toBe("string");
-    // The output guard must not replace an ordinary supportive reply.
-    expect(data.message).toContain("Terima kasih sudah berbagi");
+    // The output guard must not replace an ordinary supportive reply. The
+    // in-house provider answers the work topic without a safety override.
+    expect(data.message.toLowerCase()).toContain("kerja");
+    expect(data.message.length).toBeGreaterThan(40);
     expect(data.message).not.toContain("tidak dapat memberikan informasi");
   });
 

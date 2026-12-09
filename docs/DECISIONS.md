@@ -100,14 +100,23 @@ multi-instance wajib mengisi URL tersebut. Lihat `docs/DEPLOYMENT.md`.
 
 ## D8 — Provider AI produksi
 
-**Keputusan:** `mock` tetap default. Provider nyata hanya diaktifkan setelah
-review DPA, retensi, lokasi pemrosesan, dan penggunaan data selesai.
+**Keputusan:** Default produksi adalah `saya-sendiri` — provider in-house yang
+deterministik, tanpa API key, tanpa jaringan, dan tidak mengirim data pengguna
+ke pihak ketiga. Provider eksternal (`openai`, `anthropic`, `9router`) tetap
+dinonaktifkan sampai review DPA, retensi, lokasi pemrosesan, dan penggunaan data
+selesai.
 
-**Alasan:** Data kesehatan mental adalah data sensitif; kepatuhan provider
-harus jelas sebelum ada trafik nyata.
+**Alasan:** Data kesehatan mental adalah data sensitif. Provider in-house
+memberi respons yang lebih kaya daripada `mock` tanpa memindahkan data ke
+vendor mana pun. Provider eksternal tetap butuh kepatuhan yang jelas sebelum
+ada trafik nyata.
 
-**Konsekuensi:** Aktivasi provider adalah gate rilis, bukan keputusan
-implementasi.
+**Konsekuensi:**
+- `mock` tetap tersedia untuk demo eksplisit (`AI_PROVIDER=mock`).
+- UI wajib melabeli `saya-sendiri`/`mock` sebagai **berbasis aturan**, bukan
+  model AI generatif. Endpoint sesi mengirim `ruleBased` untuk itu.
+- Aktivasi provider eksternal tetap menjadi gate rilis, bukan keputusan
+  implementasi.
 
 ## D9 — Konten edukasi
 

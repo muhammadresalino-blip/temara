@@ -24,7 +24,7 @@ describe("parseConfig defaults", () => {
     expect(config.sessionMaxTtlMs).toBe(7_200_000);
     expect(config.sessionStoreUrl).toBeUndefined();
 
-    expect(config.aiProvider).toBe("mock");
+    expect(config.aiProvider).toBe("saya-sendiri");
     expect(config.aiApiKey).toBeUndefined();
     expect(config.aiTimeoutMs).toBe(30_000);
     expect(config.aiMaxOutputTokens).toBe(1200);
@@ -93,7 +93,7 @@ describe("parseConfig overrides", () => {
       SESSION_STORE_URL: "",
     });
 
-    expect(config.aiProvider).toBe("mock");
+    expect(config.aiProvider).toBe("saya-sendiri");
     expect(config.aiModel).toBeUndefined();
     expect(config.aiApiKey).toBeUndefined();
     expect(config.sessionStoreUrl).toBeUndefined();

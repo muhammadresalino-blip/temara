@@ -269,7 +269,7 @@ Keputusan D1–D5 memblokir pekerjaan. D6–D10 boleh diputuskan saat fase terka
 | D5 | Nama env kunci provider | (a) `AI_API_KEY` kanonis + alias `AI_PROVIDER_KEY`; (b) pertahankan `AI_PROVIDER_KEY`; (c) dukung keduanya tanpa prioritas | **(a)**. Ikuti dokumen, jaga kompatibilitas selama transisi. |
 | D6 | API lama `/api/sessions`, `/api/chat`, `/api/action-plan` | (a) alias tipis ke v1, hapus setelah stabil; (b) hapus langsung; (c) pertahankan selamanya | **(a)**. Frontend dimigrasikan ke v1; alias dihapus pada fase QA dengan persetujuan. |
 | D7 | Redis untuk produksi | (a) `ioredis` self-hosted; (b) Upstash; (c) tunda | **(b) endpoint REST**; adapter selesai di F10, in-memory tetap default. |
-| D8 | Provider produksi pertama | `openai` / `anthropic` / `9router` | **Tunda** sampai review DPA selesai; `mock` tetap default. |
+| D8 | Provider produksi pertama | `openai` / `anthropic` / `9router` | **Default `saya-sendiri` (in-house, tanpa jaringan/API key); provider eksternal tetap tunda sampai review DPA.** |
 | D9 | Konten edukasi | (a) tarik artikel yang belum akurat; (b) perbaiki lalu terbitkan; (c) biarkan | **(b) dengan review pemilik konten; jangan tayangkan klaim nomor sebelum D2 selesai.** |
 | D10 | Gaya kerja: Prettier sekarang atau nanti? | (a) tambah Prettier + format seluruh repo; (b) hanya file baru; (c) tunda | **(c) tunda** agar diff tetap fokus; tambahkan saat repo sudah stabil. |
 
@@ -625,7 +625,8 @@ AI mati; nomor krisis terverifikasi; disklaimer tampil.
 Risiko: dependensi Redis dan biaya; provider DPA belum selesai; nomor krisis
 belum diverifikasi. Jangan rilis sebelum ketiganya selesai. Ukuran: L.
 
-Status: **Sebagian** — D7 selesai; D2/D8 belum.
+Status: **Sebagian** — D7 selesai; D8 default in-house aktif; D2 (verifikasi
+krisis) dan provider eksternal belum.
 
 **Bukti (D7):**
 - `RedisSessionStore` menyimpan satu key per sesi dengan TTL absolut; data
@@ -644,7 +645,7 @@ Status: **Sebagian** — D7 selesai; D2/D8 belum.
 - `/api/health` benar-benar memanggil `ping()` store; store bersama yang mati
   dilaporkan `degraded` tanpa membocorkan detail.
 
-**Belum:** DPA provider (D8), verifikasi nomor krisis (D2), pengurangan
+**Belum:** provider eksternal/DPA (D8), verifikasi nomor krisis (D2), pengurangan
 `unsafe-inline` pada CSP, smoke test produksi, dan monitoring.
 
 ---

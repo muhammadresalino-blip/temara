@@ -56,6 +56,18 @@ describe("GET /api/health", () => {
     expect(data.services.aiProvider).toBe("degraded");
   });
 
+  it("marks a production rule-based provider as degraded so it is never presented as real AI", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AI_PROVIDER", "saya-sendiri");
+    resetConfigCache();
+
+    const response = await healthRoute();
+    const data = await response.json();
+
+    expect(data.status).toBe("ok");
+    expect(data.services.aiProvider).toBe("degraded");
+  });
+
   it("reports a configured real provider as degraded when no key is present", async () => {
     vi.stubEnv("AI_PROVIDER", "openai");
     vi.stubEnv("AI_API_KEY", "");

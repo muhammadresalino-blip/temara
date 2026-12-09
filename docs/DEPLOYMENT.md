@@ -27,7 +27,7 @@ bukan isi rahasianya.
 | `SESSION_MAX_TTL_SECONDS` | tidak | `7200` | Batas absolut; tidak boleh lebih kecil dari idle. |
 | `SESSION_STORE_URL` | multi-instance | kosong | Endpoint REST `https://…`, bukan `redis://`. |
 | `SESSION_STORE_TOKEN` | jika URL diisi | kosong | Bearer token, server-side saja. |
-| `AI_PROVIDER` | tidak | `mock` | **Biarkan `mock` sampai review DPA selesai (D8).** |
+| `AI_PROVIDER` | tidak | `saya-sendiri` | In-house, tanpa jaringan/API key. Provider eksternal menunggu review DPA (D8). `mock` hanya untuk demo. |
 | `AI_API_KEY` | jika provider nyata | kosong | Server-side saja. |
 | `AI_MODEL` | tidak | default provider | — |
 | `AI_TIMEOUT_MS` | tidak | `30000` | 1.000–120.000. |
@@ -100,7 +100,7 @@ nilai konfigurasi, nama provider, data sesi, atau secret:
   "services": {
     "application": "ok",
     "sessionStore": "ok",
-    "aiProvider": "mock"
+    "aiProvider": "ok"
   }
 }
 ```
@@ -122,12 +122,14 @@ percakapan.
 - Kembalikan ke artefak build sebelumnya; skema sesi tidak berubah antar rilis.
 - Bila masalah berasal dari store bersama, kosongkan key `temara:session:*` dan
   `temara:ratelimit:*` untuk memaksa sesi baru. Ini mengakhiri semua sesi aktif.
-- Jangan menurunkan `AI_PROVIDER` ke provider nyata saat rollback darurat;
-  `mock` adalah jalur aman.
+- Saat rollback darurat, gunakan `AI_PROVIDER=saya-sendiri` atau `mock`; jangan
+  beralih ke provider eksternal yang belum menjalani review DPA.
 
 ## 8. Belum selesai (jangan diklaim selesai)
 
-- **D8:** provider AI nyata menunggu review DPA, retensi, dan lokasi pemrosesan.
+- **D8:** default kini `saya-sendiri` (in-house, tanpa jaringan). Provider AI
+  eksternal tetap menunggu review DPA, retensi, dan lokasi pemrosesan. UI wajib
+  melabeli provider berbasis aturan secara jujur.
 - **D2:** nomor bantuan krisis belum diverifikasi; ledger sengaja kosong.
 - **CSP ketat:** masih ada `'unsafe-inline'`.
 - **Smoke test produksi:** belum dijalankan karena belum ada lingkungan produksi.

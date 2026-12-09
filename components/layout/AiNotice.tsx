@@ -1,7 +1,8 @@
-import { isDemoMode } from "@/ai/provider-config";
+import { isDemoMode, isRuleBasedMode } from "@/ai/provider-config";
 
 export default function AiNotice() {
   const demoMode = isDemoMode();
+  const ruleBased = isRuleBasedMode();
 
   return (
     <section
@@ -21,6 +22,12 @@ export default function AiNotice() {
           <p className="max-w-[70ch] text-sm font-medium text-warning">
             Mode demo: balasan konsultasi dibuat oleh simulator lokal, bukan model
             AI sungguhan.
+          </p>
+        )}
+        {!demoMode && ruleBased && (
+          <p className="max-w-[70ch] text-sm font-medium text-primary">
+            Saat ini Temara memakai pendamping berbasis aturan: balasan disusun
+            dari aturan tetap, bukan model AI generatif.
           </p>
         )}
       </div>

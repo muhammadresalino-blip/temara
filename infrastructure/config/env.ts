@@ -33,7 +33,7 @@ const envSchema = z
     /** Bearer token for the REST endpoint. Server-side only; never logged. */
     SESSION_STORE_TOKEN: z.string().trim().min(1).optional(),
 
-    AI_PROVIDER: providerSchema.default("mock"),
+    AI_PROVIDER: providerSchema.default("saya-sendiri"),
     AI_API_KEY: z.string().trim().min(1).optional(),
     /** Legacy name kept as an alias during the migration (see D5). */
     AI_PROVIDER_KEY: z.string().trim().min(1).optional(),

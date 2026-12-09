@@ -41,6 +41,7 @@ export default function ConsultationPage() {
   const [expired, setExpired] = useState(false);
   const [stage, setStage] = useState<string>("opening");
   const [demoMode, setDemoMode] = useState(false);
+  const [ruleBased, setRuleBased] = useState(false);
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -93,6 +94,7 @@ export default function ConsultationPage() {
           : "opening"
       );
       setDemoMode(data?.demoMode === true);
+      setRuleBased(data?.ruleBased === true);
       setConsented(true);
       setExpired(false);
       setRetryMessage(null);
@@ -248,6 +250,7 @@ export default function ConsultationPage() {
       setExpired(false);
       setStage("opening");
       setDemoMode(false);
+      setRuleBased(false);
       setRetryMessage(null);
     }
   }
@@ -361,6 +364,19 @@ export default function ConsultationPage() {
                 <span className="font-semibold text-warning">Mode demo. </span>
                 Balasan konsultasi saat ini dibuat oleh simulator lokal, bukan
                 model AI sungguhan. Jangan gunakan sebagai dasar keputusan medis.
+              </div>
+            )}
+
+            {!demoMode && ruleBased && (
+              <div
+                role="status"
+                className="mb-4 rounded-lg border border-border bg-accent-soft p-4 text-sm text-text"
+              >
+                <span className="font-semibold text-primary">
+                  Pendamping berbasis aturan.{" "}
+                </span>
+                Balasan disusun dari aturan tetap, bukan model AI generatif.
+                Gunakan sebagai ruang refleksi, bukan pengganti tenaga profesional.
               </div>
             )}
 

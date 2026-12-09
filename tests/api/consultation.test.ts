@@ -469,8 +469,10 @@ describe("session exposure", () => {
 
     expect(data.consultationStage).toBe("opening");
     expect(data.openingMessage).toContain("Selamat datang di Temara");
-    // The mock is a demo, never presented as a real AI provider.
-    expect(data.demoMode).toBe(true);
+    // The in-house default is rule-based; it must be labelled as such and
+    // never presented as a generative model.
+    expect(data.demoMode).toBe(false);
+    expect(data.ruleBased).toBe(true);
     expect(data.aiProvider).toBeUndefined();
   });
 
