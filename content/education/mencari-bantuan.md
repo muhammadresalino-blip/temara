@@ -14,26 +14,26 @@ Mengenali saat butuh bantuan adalah tanda kuat, bukan lemah. Setiap orang butuh 
 
 #### Psikolog
 - **Fokus:** Terapi berbicara, kognitif perilaku (CBT), emosi, hubungan
-- **Kualifikasi:** Sarjana psikologi, lisensi practice
-- **Frequency:** Mingguan/2 mingguan, 45-60 menit per sesi
-- **Untuk:** Kecemasan, depresi, trauma, masalah hubungan, trauma
+- **Kualifikasi:** Sarjana psikologi dengan lisensi praktik
+- **Frekuensi:** Mingguan atau dua mingguan, 45-60 menit per sesi
+- **Untuk:** Kecemasan, depresi, trauma, masalah hubungan
 
 #### Psikiater
-- **Fokus:** Diagnosa medis, pengobatan (obat), kondisi kesehatan mental yang serius
+- **Fokus:** Diagnosis medis, pengobatan (obat), kondisi kesehatan mental yang serius
 - **Kualifikasi:** Dokter dengan spesialis kedokteran jiwa
-- **Frequency:** Sesuai kebutuhan medis, biasanya setiap 4-6 minggu untuk pemantauan obat
-- **Untuk:** Kondisi serius, bipolar, szofrenia, depresi berat yang memerlukan obat
+- **Frekuensi:** Sesuai kebutuhan medis, biasanya setiap 4-6 minggu untuk pemantauan obat
+- **Untuk:** Kondisi serius, bipolar, skizofrenia, depresi berat yang memerlukan obat
 
 #### Konselor
-- **Fokus:** Masalah konkret, transisi hidup, dukungan kortak
-- **Kualifikasi:** Lulusan konseling, terlibat dalam pendukungan
-- **Frequency:** Sesuai kebutuhan, biasanya mingguan 6-12 sesi
-- **Untuk:** Transisi karier, menyesal pemisahan, grief, coping skills
+- **Fokus:** Masalah konkret, transisi hidup, dukungan jangka pendek
+- **Kualifikasi:** Lulusan konseling, terlatih dalam pendampingan
+- **Frekuensi:** Sesuai kebutuhan, biasanya mingguan selama 6-12 sesi
+- **Untuk:** Transisi karier, berduka karena perpisahan, duka, keterampilan coping
 
-#### Psiatrik Nurse Specialist
-- **Fokus:** kombinasi terapi dan manajemen obat
+#### Perawat Spesialis Psikiatri
+- **Fokus:** Kombinasi terapi dan manajemen obat
 - **Kualifikasi:** Keperawatan dengan spesialis kesehatan mental
-- **Frequency:** Sesuai perobatannya
+- **Frekuensi:** Sesuai kebutuhan pengobatan
 - **Untuk:** Kondisi yang memerlukan kombinasi terapi obat dan terapi
 
 ### 2. Bantuan Darurat (Crisis)
@@ -41,9 +41,9 @@ Mengenali saat butuh bantuan adalah tanda kuat, bukan lemah. Setiap orang butuh 
 #### Saat Perlu Bantuan Segera
 
 - **Self-harm atau bunuh diri:** Hubungi layanan darurat setempat atau orang yang Anda percayai segera
-- **Cemas ekstrem atau panik attack:** Jika merasa kehilangan kendali, hubungi orang dekat atau praktisi kesehatan
+- **Cemas ekstrem atau serangan panik:** Jika merasa kehilangan kendali, hubungi orang dekat atau praktisi kesehatan
 - **Episode psikosis:** Ketakutan, halusinasi, atau perilaku yang parah — hubungi praktisi kesehatan mental segera
-- **Runtuhan emosional:** Tidak mampu menangani kehidupan sehari-hari — hubungi orang percaya atau profesional
+- **Krisis emosional:** Tidak mampu menangani kehidupan sehari-hari — hubungi orang tepercaya atau profesional
 
 #### Sumber Daya Darurat
 - **Layanan darurat setempat:** Gunakan nomor darurat resmi di wilayah Anda. Temara hanya menampilkan nomor yang sudah diverifikasi.
@@ -52,188 +52,188 @@ Mengenali saat butuh bantuan adalah tanda kuat, bukan lemah. Setiap orang butuh 
 ### 3. Bantuan Non-Profit & Komunitas
 
 #### Organisasi Kesehatan Mental di Indonesia
-- **Yayasan Pulih:** Peer support, counseling, dan sumber daya untuk pemulihan kesehatan mental
-- **Yayasan Lestari:** Support groups dan educational resources
-- **Indonesian Mental Health Association:** Resources and advocacy
+- **Yayasan Pulih:** Dukungan sebaya, konseling, dan sumber daya untuk pemulihan kesehatan mental
+- **Yayasan Lestari:** Kelompok dukungan dan sumber edukasi
+- **Indonesian Mental Health Association:** Sumber daya dan advokasi
 
-#### Grup Support
-- **Grup peer support:** Berbagi pengalaman dengan yang memiliki desafi mirip
-- **Forum online:** Hati-hati dengan kualitas dan keprivasian platform
-- **Meetup lokal:** Cek di komunitas atau center kesehatan mental di area Anda
+#### Grup Dukungan
+- **Grup dukungan sebaya:** Berbagi pengalaman dengan orang yang memiliki tantangan serupa
+- **Forum online:** Hati-hati dengan kualitas dan privasi platform
+- **Pertemuan lokal:** Cek di komunitas atau pusat kesehatan mental di area Anda
 
 ### 4. Sumber Daya Online (Hati-hati)
 
 #### Sumber Daya Terpercaya
 - **Kementerian Kesehatan RI:** Informasi resmi tentang layanan kesehatan mental
-- **Indonesian Psychologists Association (HIPI):** Daftar psikolog lisensi
+- **Indonesian Psychologists Association (HIPI):** Daftar psikolog berlisensi
 - **Badan Penelitian dan Pengembangan Kesehatan:** Data resmi
 
-#### Platform Online (Pilih dengan hati-hati)
-- **Telehealth platforms:** Pastikan terdaftar dan memiliki profesional terlama
-- **Aplikasi kesehatan mental:** Cek reviews, privasi policy, kualitas profesional
-- **Forum online:** Bebas diskusi tetapi jangan ikutkan diagnosis medis
+#### Platform Online (Pilih dengan Hati-hati)
+- **Platform telehealth:** Pastikan terdaftar dan memiliki profesional terlatih
+- **Aplikasi kesehatan mental:** Periksa ulasan, kebijakan privasi, dan kualitas profesional
+- **Forum online:** Bebas berdiskusi, tetapi jangan gunakan untuk menegakkan diagnosis medis
 
 ### 5. Bantuan untuk Kesulitan Spesifik
 
 #### Untuk Depresi
 - **Pertama:** Konsultasi psikolog atau psikiater
 - **Sampingan:** Aktivitas fisik teratur, rutinitas harian yang tetap, jaringan sosial
-- **Gunakan:** Jurnal syukur, teknik kognitif, eluran profesional
+- **Gunakan:** Jurnal syukur, teknik kognitif, dukungan profesional
 
 #### Untuk Kecemasan
-- **Teknik:** Breathing exercises, grounding techniques, gradual exposure
-- **Bantuan profesion:** CBT, mindfulness-based stress reduction
-- **Lifestyle:** Kurangi kafein, rutinitidur yang baik, olahraga
+- **Teknik:** Latihan pernapasan, teknik grounding, paparan bertahap
+- **Bantuan profesional:** CBT, mindfulness-based stress reduction
+- **Gaya hidup:** Kurangi kafein, rutinitas tidur yang baik, olahraga
 
 #### Untuk Stres
-- **Teknik:** Time management, batasan (boundaries), praktik mindfulness
-- **Sampingan:** Kurangi tanggung jawab sementara, minta bantuan tugas
-- **Gunakan:** Latihan fisik, jurnal, teknik relax
+- **Teknik:** Manajemen waktu, batasan (boundaries), praktik mindfulness
+- **Sampingan:** Kurangi tanggung jawab sementara, minta bantuan untuk tugas
+- **Gunakan:** Latihan fisik, jurnal, teknik relaksasi
 
 #### Untuk Trauma
-- **Penting:** Profesional trauma-informed care
-- **Terapi:** EMDR, TF-CPT, atau terapi trauma lainnya
-- **Jangan:** Sendiri mengatasi trauma besar tanpa bantuan profesional
+- **Penting:** Perawatan oleh profesional yang memahami trauma (trauma-informed care)
+- **Terapi:** EMDR, TF-CBT, atau terapi trauma lainnya
+- **Jangan:** Mengatasi trauma besar sendirian tanpa bantuan profesional
 
 ## Cara Mencari Bantuan yang Tepat
 
 ### Langkah 1: Self-Assessment
-- Tanya: "Masalah ini mengaruh kehidupan sehari-hari saya?"
-- "Sudah coba menangani sendirian berapa minggu/bulan?"
-- "Apakah saya merasa tidak mampu menghadapi sendirian?"
+- Tanya: "Apakah masalah ini memengaruhi kehidupan sehari-hari saya?"
+- "Sudah berapa minggu/bulan saya mencoba menanganinya sendirian?"
+- "Apakah saya merasa tidak mampu menghadapinya sendirian?"
 - "Apakah ada risiko keselamatan diri atau orang lain?"
 
 ### Langkah 2: Identifikasi Jenis Bantuan
 - Masalah hubungan? → Konselor atau terapi pasangan
 - Masalah mood? → Psikolog atau psikiater
-- Krisis segmen? → Bantuan darurat atau langsung ke klinik
-- Pertanyaan umum? → Sumber daya edukatif atau line pada profesional
+- Krisis akut? → Bantuan darurat atau langsung ke klinik
+- Pertanyaan umum? → Sumber daya edukatif atau layanan profesional
 
 ### Langkah 3: Cek Kredensial
 
 #### Pertanyaan untuk Pertama Kalinya
-- "Anda memiliki lisensi practice di Indonesia?"
-- "Anda memiliki pengalaman menangani kasus seperti saya?"
+- "Apakah Anda memiliki lisensi praktik di Indonesia?"
+- "Apakah Anda memiliki pengalaman menangani kasus seperti saya?"
 - "Bagaimana pendekatan terapi Anda?"
 - "Apa biaya dan paket yang tersedia?"
-- "Bagaimana privasi dan kerahasiaan diasai?"
+- "Bagaimana privasi dan kerahasiaan dijaga?"
 
-### Langkah 3: Pertama Sesi
-- "Apakah saya merasa nyaman dan hormat?"
+### Langkah 4: Sesi Pertama
+- "Apakah saya merasa nyaman dan dihormati?"
 - "Apakah pendekatan sesuai dengan nilai saya?"
 - "Apakah ada ekspektasi yang realistis?"
-- "Bagaimana mitranya terapi (durasi, frekuensi, hasil)?"
+- "Bagaimana rancangan terapi (durasi, frekuensi, hasil)?"
 
-### Langkah 4: Evaluasi Setelah 3-4 Sesi
-- "Apakah ada perbaikan yang teras?"
+### Langkah 5: Evaluasi Setelah 3-4 Sesi
+- "Apakah ada perbaikan yang terasa?"
 - "Apakah hubungan terasa produktif?"
 - "Apakah saya merasa lebih kuat atau memiliki alat baru?"
 - "Apakah saya ingin melanjutkan, mengubah pendekatan, atau berhenti?"
 
-## Memblokir Aksen pada Mencari Bantuan
+## Menghadapi Hambatan dalam Mencari Bantuan
 
-### Aksen yang Harus Dihindari
+### Hambatan yang Harus Dihadapi
 
-#### Aksen Harga
+#### Hambatan Harga
 - Biaya jangan menjadi penghalang utama untuk bantuan yang diperlukan
-- Banyak profesional menawarkan skala liar (biaya menyesuaikan dengan pendapatan)
-- Insurance atau subsidi pemerintah mungkin tersedia
-- Jika biaya masalah, hubungi organisasi non-profit atau center kesehatan mental komunitas
+- Banyak profesional menawarkan skala geser (biaya menyesuaikan dengan pendapatan)
+- Asuransi atau subsidi pemerintah mungkin tersedia
+- Jika biaya menjadi masalah, hubungi organisasi non-profit atau pusat kesehatan mental komunitas
 
-#### Aksen Stigma
+#### Hambatan Stigma
 - Kesehatan mental sama pentingnya dengan kesehatan fisik
 - Mencari bantuan adalah tanda kuat
 - Banyak orang mengalami tantangan kesehatan mental (1 di 4 orang)
-- Tolak stigma sendiri dan orang lain
+- Tolak stigma pada diri sendiri dan orang lain
 
-#### Aksen Aksesibilitas
+#### Hambatan Aksesibilitas
 - Jarak ke klinik bisa menjadi hambatan
-- **Solusi:** Telehealth/online terapi, transportasi, jadwal fleksibel
-- **Hubungan:** Banyak profesional menawarkan videp/telephone sesi
+- **Solusi:** Telehealth/terapi online, transportasi, jadwal fleksibel
+- **Solusi:** Banyak profesional menawarkan sesi video/telepon
 
-#### Aksen Waktu
-- Jadwal sibuk membuat kesulitan appoint
-- **Solusi:** Cek jam kerja ekstensi (pagi, sore, akhir pekan)
-- **Hubungan:** Beberapa profesional menawarkan appointment malam atau akhir pekan
+#### Hambatan Waktu
+- Jadwal sibuk membuat janji temu sulit
+- **Solusi:** Cek jam kerja tambahan (pagi, sore, akhir pekan)
+- **Solusi:** Beberapa profesional menawarkan janji temu malam atau akhir pekan
 
 ## Mengalami Proses Terapi
 
 ### Sesi Pertama (Assessment)
 - **45-60 menit:** Mengumpulkan riwayat, memahami masalah, menetapkan ekspektasi
-- **Tanya:** Sejarah kesehatan, faktor stres, tujuan terapi, kekuatasan
-- **Seterusnya:** Menetapkan frekuensi dan durasi terapi
+- **Tanya:** Sejarah kesehatan, faktor stres, tujuan terapi, kekuatan
+- **Selanjutnya:** Menetapkan frekuensi dan durasi terapi
 
 ### Sesi Berikutnya (Intervention)
-- **45-60 menit setiap sesi:** Terapi teknik, diskusi, latihan, review
+- **45-60 menit setiap sesi:** Teknik terapi, diskusi, latihan, tinjauan
 - **Antara sesi:** Latihan di rumah, catatan, observasi pola
-- **Review berkala:** Setiap 4-6 minggu untuk mengevaluasi progres dan menyesuaikan
+- **Tinjauan berkala:** Setiap 4-6 minggu untuk mengevaluasi progres dan menyesuaikan
 
 ### Akhir Terapi (Termination)
-- **Mendiscuss:** Progres tercapai, tujuan terpenuhi, atau tujuan berubah
+- **Diskusikan:** Progres yang tercapai, tujuan yang terpenuhi, atau tujuan yang berubah
 - **Latihan lanjut:** Teknik yang bisa dilakukan sendiri
 - **Sumber daya cadangan:** Siapa yang bisa dihubungi jika butuh lagi di masa depan
-- **Opini final:** Feedback untuk peningkatan layanan
+- **Masukan akhir:** Umpan balik untuk peningkatan layanan
 
 ## Mengelola Harapan
 
-### Harapan yang Realistik
+### Harapan yang Realistis
 - Terapi membutuhkan waktu: cenderung 6-12 sesi untuk masalah khusus, lebih lama untuk kasus kompleks
-- Progres bukan garisan lurus: ada hari baik dan hari sulit
+- Progres bukan garis lurus: ada hari baik dan hari sulit
 - Kamu tetap bertanggung jawab untuk latihan di rumah dan penggunaan alat di luar sesi
-- Hubungan terapi–klien adalah kerja sama, bukan solusi permanent
+- Hubungan terapi–klien adalah kerja sama, bukan solusi permanen
 
-### Harapan yang Tidak Realistik
+### Harapan yang Tidak Realistis
 - "Sesi pertama akan menyelamatkan saya"
-- "Terapi harus menyukaikan saya setiap sesi"
-- "Terapi mengambil waktu sesungguhnya lama"
+- "Terapi harus menyembuhkan saya setiap sesi"
+- "Terapi membutuhkan waktu lama"
 - "Terapi hanya untuk 'orang gila'"
 
 ## Mengenali Situasi Darurat
 
-### Jika Situasi Menyulit
+### Jika Situasi Menyulitkan
 
 Jika Anda atau orang lain:
-- Mengungkapkan bunuh diri atau self-harm
+- Mengungkapkan keinginan bunuh diri atau self-harm
 - Tidak dapat makan atau minum sehari-hari
-- mengalami hallucinasi atau sikapan parah
-- Terjadi krisis ekstrem: hubungi layanan darurat setempat atau fasilitas kesehatan terdekat
+- Mengalami halusinasi atau perilaku parah
+- Mengalami krisis ekstrem: hubungi layanan darurat setempat atau fasilitas kesehatan terdekat
 
 ### Faktor Protektif
 
 Sumber daya yang membantu:
-- Jaringan sosial yang sehat ( keluarga, teman)
+- Jaringan sosial yang sehat (keluarga, teman)
 - Teknik coping yang efektif
 - Akses ke profesional kesehatan
 - Kepercayaan akan masa depan
-- Keberlanjutan finansial untuk bantuan
+- Kestabilan finansial untuk bantuan
 - Nilai spiritual atau komunitas
 
 ## Membangun "Safety Plan"
 
 ### Template Safety Plan
 
-1. **Alat penangan stres ringan:** Latihan napas, jalan kaki, jurnal
-2. **Sumber daya orang yang percaya:** Nama dan telepon 2 orang
+1. **Alat penanganan stres ringan:** Latihan napas, jalan kaki, jurnal
+2. **Sumber daya orang tepercaya:** Nama dan telepon 2 orang
 3. **Profesional kesehatan:** Nama dan telepon psikolog/psikiater
 4. **Bantuan darurat:** Layanan darurat setempat dan rumah sakit terdekat
-5. **Mengecek daftar obat:** Jika sedang minum obat kesehatan mental
-6. **Lingkungan aman:** Hapus senjata tajam, obat overdosis dari area
+5. **Daftar obat:** Jika sedang minum obat kesehatan mental
+6. **Lingkungan aman:** Jauhkan benda tajam dan obat berlebih dari area
 
 ### Latihan Safety Plan
-- Isi plan saat kondisi stabil (bukan saat krisis)
+- Isi rencana saat kondisi stabil (bukan saat krisis)
 - Letakkan di tempat yang terlihat (dompet, lemari es)
 - Bagikan kepada orang yang Anda percayai
-- Review dan perbarui setiap 6 bulan atau ketika kondisi berubah
+- Tinjau dan perbarui setiap 6 bulan atau ketika kondisi berubah
 
-> **Catatan Penting:** Konten ini bersifat edukatif dan referensi. Untuk kondisi kesehatan mental yang serius, krisis, atau ketika ada risiko keselamatan, hubungi profesional kesehatan atau layanan darurat segera. AI bukan pengganti bantuan medis darurat atau terapi profesionalis.
+> **Catatan Penting:** Konten ini bersifat edukatif dan referensi. Untuk kondisi kesehatan mental yang serius, krisis, atau ketika ada risiko keselamatan, hubungi profesional kesehatan atau layanan darurat segera. AI bukan pengganti bantuan medis darurat atau terapi profesional.
 
 ## Membangun Komunitas Dukungan
 
 ### Cara Membangun Jaringan Dukungan
 
-1. **Mulai kecil:** Jaring satu orang yang percaya
-2. **Join grup:** Komunitas online atau offline dengan minat serumpun
-3. **Volunteer:** Bantuan orang lain dapat memberikan perasaan tujuan dan koneksi
+1. **Mulai kecil:** Ajak satu orang yang tepercaya
+2. **Bergabung dengan grup:** Komunitas online atau offline dengan minat yang sama
+3. **Menjadi relawan:** Membantu orang lain dapat memberikan perasaan tujuan dan koneksi
 4. **Komunikasi terbuka:** Jaga hubungan dengan keluarga dan teman
 5. **Kesehatan rutin:** Cek kesehatan fisik dan mental secara berkala
 
@@ -241,23 +241,23 @@ Sumber daya yang membantu:
 
 - **Check-in rutin:** Kirim pesan atau menelepon teman sebulan sekali
 - **Lakukan aktivitas bersama:** Olahraga, makan, atau hobi
-- **Share experiences:** Cerita pengalaman (saat nyaman) dapat membantu orang lain
-- **Tunjukkan empati:** Dengarkan tanpa judi, tanpa solusi instan
+- **Berbagi pengalaman:** Cerita pengalaman (saat nyaman) dapat membantu orang lain
+- **Tunjukkan empati:** Dengarkan tanpa menghakimi, tanpa solusi instan
 
 ### Menjauhi Toksisitas
 
-- Kenali orang yang terus-meneru negatif atau menguras energi
-- Atur batasan hubungan tersebut
-- Fokus pada hubungan yang memberi energinya, bukan mengurasnya
-- Kenalkan batasan dengan hormat: "Saya butuh waktu untuk diri saya sekarang"
+- Kenali orang yang terus-menerus negatif atau menguras energi
+- Atur batasan dalam hubungan tersebut
+- Fokus pada hubungan yang memberi energi, bukan mengurasnya
+- Sampaikan batasan dengan hormat: "Saya butuh waktu untuk diri saya sekarang"
 
 ## Kesimpulan
 
-Mencari bantuan adalah langga yang kuat dan proaktif. Tidak ada "cara yang benar" satu-satunya, dan setiap perjalanan unik. Kunci:
-- **Mulai dari di mana Anda sekarang**
+Mencari bantuan adalah langkah yang kuat dan proaktif. Tidak ada "cara yang benar" satu-satunya, dan setiap perjalanan unik. Kunci:
+- **Mulai dari mana Anda sekarang**
 - **Ambil langkah kecil dan konsisten**
-- **Cek dan sesuaikan rutin secara berkala**
+- **Cek dan sesuaikan rutinitas secara berkala**
 - **Bangun jaringan dukungan bertahap**
 - **Hormati proses dan keberhasilan sendiri**
 
-> **Catatan Akhir:** Konten ini bersifat edukatif dan referensi. Untuk kondisi kesehatan mental serius, krisis, atau ketika ada risiko keselamatan, selalu hubungi profesional kesehatan atau layanan darurat. AI bukan pengganti bantuan medis darurat atau terapi profesionalis. Setiap perjalanan pemulihan unik dan butuh waktu, perawasan, dan dukungan.
+> **Catatan Akhir:** Konten ini bersifat edukatif dan referensi. Untuk kondisi kesehatan mental serius, krisis, atau ketika ada risiko keselamatan, selalu hubungi profesional kesehatan atau layanan darurat. AI bukan pengganti bantuan medis darurat atau terapi profesional. Setiap perjalanan pemulihan unik dan butuh waktu, perawatan, dan dukungan.

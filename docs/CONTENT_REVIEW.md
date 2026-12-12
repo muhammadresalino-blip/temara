@@ -80,19 +80,27 @@ Jika disetujui, `schemas/education.schema.ts` dan `lib/education.ts` perlu
 diperbarui, lalu tes dapat memblokir artikel tanpa sumber. Jangan menambahkan
 field ini setengah jalan.
 
-## 5. Temuan awal (belum diperbaiki)
+## 5. Editorial pass (2026-12-12)
 
-Contoh masalah yang terlihat saat audit cepat. Ini **bukan** review klinis dan
-belum diubah:
+Perbaikan **bahasa dan typo** sudah dilakukan pada keenam artikel. Ini bukan
+review klinis: `lastReviewed` tetap `2024-01-15`, sumber per klaim belum
+ditambahkan, dan tabel sign-off masih kosong.
 
-| File | Contoh temuan |
+| File | Contoh yang diperbaiki |
 | --- | --- |
-| `emosi.md` | "risposta", "Kuatir", pengulangan "menyesal" |
-| `kebiasaan-sehat.md` | "radikall", "Rutinitidau", "Laku minim", istilah campur Inggris |
-| `stres.md` | "irritasi", "Tidur tersulit", "tensi otot" |
-| `tidur.md` | "kurung mata", "tappera", "Komfort", karakter suhu rusak |
-| `mencari-bantuan.md` | "desafi", "profesional terlama", "reviews", "privasi policy"; nama organisasi belum diverifikasi |
-| `relasi.md` | "Prasangka Dasar" kemungkinan dimaksud "Prinsip Dasar" |
+| `emosi.md` | "risposta" → "respons"; "Kuatir" → "Khawatir"; pengulangan "menyesal"; penomoran ganda |
+| `kebiasaan-sehat.md` | "radikall", "Rutinitidau", "Laku minim"; istilah Inggris campur; penomoran ganda |
+| `stres.md` | "irritasi", "Tidur tersulit", "tensi otot", "Terprosed" |
+| `tidur.md` | "kurung mata", "tappera", "Komfort", "Jam Pulang"; penomoran ganda |
+| `mencari-bantuan.md` | "desafi", "profesional terlama", "reviews", "privasi policy"; penomoran langkah ganda |
+| `relasi.md` | "Prasangka Dasar" → "Prinsip Dasar"; "Sorga Nieu", "yamin", "janjan"; penomoran ganda |
+
+Yang **belum** diselesaikan dan tetap membutuhkan reviewer manusia:
+
+- sumber yang bisa dibuka untuk setiap klaim;
+- verifikasi nama organisasi di `mencari-bantuan.md`;
+- pengecekan angka/statistik dan istilah klinis;
+- pembaruan `lastReviewed` setelah review selesai.
 
 ## 6. Sign-off
 

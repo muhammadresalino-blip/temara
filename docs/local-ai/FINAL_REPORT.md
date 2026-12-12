@@ -45,6 +45,8 @@ kualitas yang belum matang, dan belum adanya pengujian di perangkat mobile.
 | Penanganan error | ✅ status error yang jujur |
 | Status perangkat tak didukung | ✅ pesan aman, tanpa fallback |
 | Reset model + bersihkan sesi lokal | ✅ reset worker + "Hapus cache model" |
+| Halaman eksperimental tidak diindeks | ✅ `robots: noindex` di `/labs` |
+| Atribusi lisensi | ✅ Qwen2.5 & Transformers.js (Apache-2.0) |
 | Tidak ada analytics/transmisi teks | ✅ |
 | Dokumentasi permintaan jaringan & storage | ✅ |
 | Kegagalan tidak mengklaim AI palsu | ✅ |
@@ -92,7 +94,7 @@ tidak diganggu.
 | Lint | `npm run lint` | ✅ bersih |
 | Tipe | `npm run typecheck` | ✅ lulus |
 | Build | `npm run build` | ✅ 24 route |
-| Tes | `npx vitest run` | ✅ **476/476**, 34 file |
+| Tes | `npx vitest run` | ✅ **478/478**, 34 file |
 
 Termasuk tes render halaman konsultasi nyata + axe-core (serious/critical),
 unit test pencocokan konteks + gerbang krisis, dan render `/labs` (termasuk

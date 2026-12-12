@@ -50,7 +50,7 @@ coherent Indonesian. This matches known `q4f16` WebGPU issues on some GPUs. See
 | Types | `npm run typecheck` | Pass |
 | Lint | `npm run lint` | Pass |
 | Build | `npm run build` | Pass — 23 routes generated |
-| Tests | `npx vitest run` | **476/476 pass, 34 files** |
+| Tests | `npx vitest run` | **478/478 pass, 34 files** |
 
 Included in those tests: the real consultation page render plus axe-core
 serious/critical check, unit tests for the knowledge matcher/crisis gate, a

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import LabsPage from "@/app/labs/page";
+import LabsPage, { metadata } from "@/app/labs/page";
 
 afterEach(cleanup);
 
@@ -43,6 +43,33 @@ describe("/labs page", () => {
     expect(links.some((link) => link.getAttribute("href") === "/consultation")).toBe(
       true
     );
+  });
+
+  it("keeps the experimental page out of search indexes", () => {
+    expect(metadata.robots).toMatchObject({ index: false, follow: true });
+  });
+
+  it("attributes the model and library licenses", () => {
+    render(<LabsPage />);
+
+    expect(
+      screen.getByRole("heading", { name: /Lisensi & atribusi/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Qwen2.5-0.5B-Instruct" })
+    ).toHaveAttribute(
+      "href",
+      "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct"
+    );
+    expect(
+      screen.getByRole("link", { name: /Transformers.js 3.8.1/i })
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/huggingface/transformers.js"
+    );
+    expect(
+      screen.getAllByText(/Apache-2.0/i, { exact: false }).length
+    ).toBeGreaterThan(0);
   });
 });
 

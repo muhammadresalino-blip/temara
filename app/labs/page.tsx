@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   title: "Lab AI lokal — Temara",
   description:
     "Eksperimen menjalankan model bahasa kecil langsung di browser. Tanpa akun, tanpa pengiriman teks percakapan, dan terpisah dari alur konsultasi.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 /**
@@ -65,6 +69,45 @@ export default function LabsPage() {
           . Jika kamu berada dalam bahaya langsung, hubungi layanan darurat
           setempat atau orang yang kamu percaya.
         </p>
+
+        <section
+          aria-labelledby="lisensi-heading"
+          className="mt-6 rounded-xl border border-border bg-surface p-5 text-sm"
+        >
+          <h2 id="lisensi-heading" className="font-medium text-text">
+            Lisensi &amp; atribusi
+          </h2>
+          <p className="mt-2 text-muted-text">
+            Model dasar{" "}
+            <a
+              href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline"
+            >
+              Qwen2.5-0.5B-Instruct
+            </a>{" "}
+            berlisensi Apache-2.0; konversi ONNX disediakan oleh{" "}
+            <a
+              href="https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline"
+            >
+              onnx-community
+            </a>
+            . Library{" "}
+            <a
+              href="https://github.com/huggingface/transformers.js"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline"
+            >
+              Transformers.js 3.8.1
+            </a>{" "}
+            juga berlisensi Apache-2.0. Temara tidak mengubah bobot model.
+          </p>
+        </section>
 
         <Link
           href="/consultation"

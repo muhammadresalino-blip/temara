@@ -6,44 +6,44 @@ lastReviewed: "2024-01-15"
 
 ## Apa Itu Stres?
 
-Stres adalah respons tubuh dan psikologi terhadap tuntutan atau tantangan yang datang dari luar atau dalam diri. Kadang sejumlah stres bisa membantu kita lebih fokus, tetapi stres berkepanjangan dapat memengaruhi kesehatan mental dan fisik.
+Stres adalah respons tubuh dan psikologis terhadap tuntutan atau tantangan yang datang dari luar atau dalam diri. Kadang sejumlah stres bisa membantu kita lebih fokus, tetapi stres berkepanjangan dapat memengaruhi kesehatan mental dan fisik.
 
 ## Tanda-Tanda Stres
 
 - Kesulitan fokus atau membuat keputusan
-- Marah atau irritasi yang mudah
+- Mudah marah atau tersinggung
 - Kebiasaan makan berlebihan atau kurang
-- Tidur tersulit (insomnia) atau tidur berlebihan
+- Sulit tidur (insomnia) atau tidur berlebihan
 - Energi menurun
-- Sakit kepala atau tensi otot
+- Sakit kepala atau ketegangan otot
 
-## Teknik Pengelolaan Stres yang Terprosed
+## Teknik Pengelolaan Stres Sederhana
 
 ### 1. Napas Dalam (Deep Breathing)
-- Teknik 4-7-8: Inhales 4 detik, tahan 7 detik, exhales 8 detik
-- Breathing untuk merentangkan sistem saraf
+- Teknik 4-7-8: tarik napas 4 detik, tahan 7 detik, buang napas 8 detik
+- Pernapasan untuk menenangkan sistem saraf
 
 ### 2. Pecah Tugas Menjadi Bagian Kecil
-- Gunakan teknik "slice and dice": pecah tugas besar menjadi sub-tugas 10-15 menit
-- Fokus pada satu sub-tugas kapan saja
+- Gunakan teknik "pecah dan bagi": bagi tugas besar menjadi sub-tugas 10-15 menit
+- Fokus pada satu sub-tugas dalam satu waktu
 
 ### 3. Aktivitas Fisik Ringan
 - Jalan kaki 15 menit
-- Stretching ringan
+- Peregangan ringan
 - Yoga atau tai chi sederhana
 
 ### 4. Batasi Pemicu
 - Identifikasi apa yang memicu stres Anda
-- Batasi exposure ke pemicu tersebut
-- Latihan menolak tanggung jawab yang berlebihan
+- Batasi paparan terhadap pemicu tersebut
+- Latih diri menolak tanggung jawab yang berlebihan
 
 ### 5. Jurnal Emosi
-- Tulis apa yang Anda rasakan tanpa pengkritik
+- Tulis apa yang Anda rasakan tanpa mengkritik diri
 - Namai emosi yang Anda rasakan (marah, kesal, ketakutan, lelah)
 - Identifikasi pemicu dari tulisan Anda
 
 ### 6. Latihan Mindfulness
-- Hadiri saat ini tanpa pengadilan
+- Hadir pada saat ini tanpa menghakimi
 - Fokus pada napas atau sensasi tubuh
 - 5-10 menit per hari dapat membuat perbedaan
 

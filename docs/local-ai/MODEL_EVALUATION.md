@@ -13,9 +13,14 @@ Status: PoC selection with real browser measurements. Last verified: 2026-12-06.
 | Quantisation used | **`q4`** (4-bit weights, FP32 accumulation) |
 | Model file | `onnx/model_q4.onnx` |
 | Model file size | **749.7 MB** |
+| License | **Apache-2.0** (Qwen2.5-0.5B base; ONNX conversion by `onnx-community`) |
+| Library license | **Apache-2.0** (`@huggingface/transformers`) |
 | Tokenizer/config | `tokenizer.json` (6.9 MB), `vocab.json` (2.7 MB), `merges.txt` (1.6 MB), small JSON configs |
 | Approx. first-load download | **≈ 770 MB** |
 | Library | `@huggingface/transformers@3.8.1` (loaded from jsDelivr) |
+
+> Model and library licenses were confirmed through the Hugging Face and GitHub
+> APIs on 2026-12-12. `/labs` shows the attribution and is marked `noindex`.
 
 > The UI rounds this to **± 750 MB** for the model and uses that number in the
 > consent dialog. The measured first load (download + initialisation) is
