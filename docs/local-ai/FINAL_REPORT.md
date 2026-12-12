@@ -91,7 +91,7 @@ tidak diganggu.
 | Lint | `npm run lint` | ✅ bersih |
 | Tipe | `npm run typecheck` | ✅ lulus |
 | Build | `npm run build` | ✅ 24 route |
-| Tes | `npx vitest run` | ✅ **456/456**, 32 file |
+| Tes | `npx vitest run` | ✅ **457/457**, 32 file |
 
 Termasuk tes render halaman konsultasi nyata + axe-core (serious/critical),
 unit test pencocokan konteks + gerbang krisis, dan render `/labs` (termasuk

@@ -90,10 +90,19 @@ describe("landing page navigation", () => {
   it("points the privacy link to /privacy", () => {
     render(<LandingPage />);
 
-    expect(screen.getByRole("link", { name: /^Privasi$/i })).toHaveAttribute(
-      "href",
-      "/privacy"
-    );
+    const privacyLinks = screen.getAllByRole("link", { name: /^Privasi$/i });
+    expect(privacyLinks.length).toBeGreaterThan(0);
+    for (const link of privacyLinks) {
+      expect(link).toHaveAttribute("href", "/privacy");
+    }
+  });
+
+  it("links to the local AI lab from the footer", () => {
+    render(<LandingPage />);
+
+    expect(
+      screen.getByRole("link", { name: /Lab AI lokal \(eksperimental\)/i })
+    ).toHaveAttribute("href", "/labs");
   });
 
   it("links to no external domain", () => {
