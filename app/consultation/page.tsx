@@ -135,7 +135,7 @@ export default function ConsultationPage() {
           setRetryMessage(text);
           setError(
             data?.error?.message ??
-              "Layanan AI sementara tidak tersedia. Kamu tetap dapat membaca edukasi."
+              "Layanan konsultasi sementara tidak tersedia. Kamu tetap dapat membaca edukasi."
           );
         }
         return;
@@ -259,10 +259,11 @@ export default function ConsultationPage() {
       <main id="main-content" className="w-full max-w-2xl">
         <p className="text-sm font-medium text-primary">Temara</p>
         <h1 className="mt-1 text-3xl font-semibold text-text">
-          Konsultasi AI Anonim
+          Konsultasi Anonim
         </h1>
         <p className="mt-2 text-sm text-muted-text">
-          Ruang dengar yang tenang. Bukan diagnosis, bukan layanan darurat.
+          Ruang dengar yang tenang dengan pendamping berbasis aturan. Bukan
+          diagnosis, bukan layanan darurat.
         </p>
         <p className="mt-2 text-sm text-muted-text">
           Ingin mencoba model AI kecil langsung di perangkatmu?{" "}
@@ -311,8 +312,12 @@ export default function ConsultationPage() {
                 riwayat chat di database.
               </li>
               <li>
-                AI bukan pengganti profesional kesehatan, dokter, atau psikiater.
-                Kami tidak memberikan diagnosis atau resep.
+                Konsultasi ini memakai pendamping berbasis aturan, bukan model AI
+                generatif.
+              </li>
+              <li>
+                Pendamping ini bukan pengganti profesional kesehatan, dokter, atau
+                psikiater. Kami tidak memberikan diagnosis atau resep.
               </li>
               <li>
                 Setiap sesi berakhir setelah 30 menit tidak aktif atau maksimal
@@ -450,7 +455,7 @@ export default function ConsultationPage() {
                 </h2>
                 <p className="mt-2">
                   Jika kamu berada dalam bahaya langsung, hubungi layanan darurat
-                  setempat atau orang yang kamu percaya sekarang. AI tidak dapat
+                  setempat atau orang yang kamu percaya sekarang. Temara tidak dapat
                   memantau kondisimu atau menghubungi bantuan atas namamu.
                 </p>
 
@@ -506,7 +511,7 @@ export default function ConsultationPage() {
                   percaya sekarang.
                 </p>
                 <p className="mt-2 text-xs text-muted-text">
-                  AI tidak dapat memantau kondisimu atau menghubungi bantuan atas
+                  Temara tidak dapat memantau kondisimu atau menghubungi bantuan atas
                   namamu. Ringkasan langkah dinonaktifkan selama pemeriksaan ini.
                 </p>
               </div>

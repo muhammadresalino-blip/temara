@@ -37,8 +37,8 @@ export default function Hero() {
           </div>
 
           <p className="mt-4 text-[0.9375rem] text-muted-text">
-            Percakapan dengan AI. Bukan diagnosis dan bukan pengganti psikolog
-            atau dokter.
+            Percakapan dengan pendamping digital. Bukan diagnosis dan bukan
+            pengganti psikolog atau dokter.
           </p>
         </div>
 

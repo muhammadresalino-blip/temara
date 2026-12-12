@@ -22,12 +22,27 @@ describe("landing page content", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByText(/Temara adalah AI, bukan tenaga kesehatan profesional\./i)
+      screen.getByText(
+        /Temara adalah pendamping digital, bukan tenaga kesehatan profesional\./i
+      )
     ).toBeInTheDocument();
     expect(screen.getByText(/Untuk orang dewasa\./)).toBeInTheDocument();
     expect(
       screen.getByText(/bukan diagnosis atau pengganti bantuan profesional/i)
     ).toBeInTheDocument();
+  });
+
+  it("describes the default server mode without third-party claims", () => {
+    render(<LandingPage />);
+
+    expect(screen.getByText(/Diproses di server Temara/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Tidak ada penyedia AI eksternal/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/AI lokal opsional/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/diproses oleh pihak ketiga/i)
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the safety section and the no-monitoring statement", () => {

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getConfig().appUrl),
   title: "Temara: Kamu Bisa Mulai dengan Bercerita",
   description:
-    "Edukasi kesehatan mental dan percakapan dukungan awal dengan AI secara anonim. Gratis, tanpa akun.",
+    "Edukasi kesehatan mental dan percakapan dukungan awal secara anonim. Gratis, tanpa akun.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

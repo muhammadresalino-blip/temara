@@ -16,9 +16,14 @@ const facts = [
       "Transkrip percakapan dan rencana tindakan tidak disimpan di database setelah sesi selesai.",
   },
   {
-    term: "Diproses penyedia AI",
+    term: "Diproses di server Temara",
     detail:
-      "Teks yang kamu tulis diproses oleh pihak ketiga, jadi kami tidak bisa menjanjikan kerahasiaan penuh.",
+      "Dalam konfigurasi default, balasan disusun oleh pendamping berbasis aturan di server Temara. Tidak ada penyedia AI eksternal yang menerima pesanmu.",
+  },
+  {
+    term: "AI lokal opsional",
+    detail:
+      "Eksperimen di /labs berjalan di perangkatmu setelah kamu menyetujui unduhan model. Teks percakapan tidak dikirim untuk inferensi.",
   },
   {
     term: "Jangan tulis identitasmu",

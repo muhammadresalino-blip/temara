@@ -31,7 +31,7 @@ Nomor yang salah atau tidak relevan dapat membahayakan.
 
 **Konsekuensi:** Verifikasi nomor adalah gate rilis (Fase 5/10). Artikel
 `content/education/mencari-bantuan.md` tidak boleh memuat klaim nomor sebelum
-review selesai.
+review selesai. Prosedur dan worksheet ada di `docs/CRISIS_VERIFICATION.md`.
 
 ## D3 — Skema Action Plan
 
@@ -127,7 +127,8 @@ terverifikasi tidak boleh ditayangkan.
 **Alasan:** Konten kesehatan mental membutuhkan akurasi dan bahasa yang aman.
 
 **Konsekuensi:** Setiap artikel wajib punya sumber dan tanggal review sebelum
-dinyatakan selesai.
+dinyatakan selesai. Checklist dan status per artikel ada di
+`docs/CONTENT_REVIEW.md`.
 
 ## D10 — Prettier
 

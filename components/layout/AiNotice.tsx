@@ -11,7 +11,7 @@ export default function AiNotice() {
     >
       <div className="mx-auto grid w-full max-w-[1080px] gap-2 px-5">
         <strong className="font-display text-lg font-bold text-text">
-          Temara adalah AI, bukan tenaga kesehatan profesional.
+          Temara adalah pendamping digital, bukan tenaga kesehatan profesional.
         </strong>
         <p className="max-w-[70ch] text-muted-text">
           Temara tidak mendiagnosis, tidak meresepkan obat, dan tidak menggantikan
