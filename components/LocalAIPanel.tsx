@@ -9,6 +9,11 @@ import {
   selectLocalKnowledge,
   type LocalKnowledgeEntry,
 } from "@/lib/local-ai-knowledge";
+import {
+  clearLocalModelCache,
+  collectLocalDevicePreflight,
+  type LocalDevicePreflight,
+} from "@/lib/local-device-preflight";
 import { AIConsentModal } from "./AIConsentModal";
 
 /**
@@ -68,8 +73,15 @@ export function LocalAIPanel({
   const [contextUsed, setContextUsed] = useState<LocalKnowledgeEntry | null>(
     null
   );
+  const [preflight, setPreflight] = useState<LocalDevicePreflight | null>(null);
+  const [preflightStatus, setPreflightStatus] = useState<"checking" | "done">(
+    "checking"
+  );
+  const [activeDevice, setActiveDevice] = useState<"webgpu" | "wasm">("wasm");
+  const [cacheBusy, setCacheBusy] = useState(false);
 
   const workerRef = useRef<Worker | null>(null);
+  const preflightRequestRef = useRef(0);
 
   const hydrated = useSyncExternalStore(
     subscribeNever,
@@ -84,6 +96,11 @@ export function LocalAIPanel({
   const webgpu = useSyncExternalStore(
     subscribeNever,
     () => typeof navigator !== "undefined" && "gpu" in navigator,
+    () => false
+  );
+  const cacheSupported = useSyncExternalStore(
+    subscribeNever,
+    () => typeof caches !== "undefined",
     () => false
   );
 
@@ -151,6 +168,7 @@ export function LocalAIPanel({
       setProgress(0);
       setProgressLabel("Menyiapkan model...");
       setStatus("loading");
+      setActiveDevice(device);
 
       try {
         const worker = new Worker("/ai-worker.js", { type: "module" });
@@ -173,10 +191,33 @@ export function LocalAIPanel({
     [handleMessage, terminate]
   );
 
+  const openConsent = useCallback(() => {
+    const requestId = preflightRequestRef.current + 1;
+    preflightRequestRef.current = requestId;
+    setPreflight(null);
+    setPreflightStatus("checking");
+    setConsentOpen(true);
+
+    void collectLocalDevicePreflight()
+      .then((result) => {
+        if (preflightRequestRef.current !== requestId) return;
+        setPreflight(result);
+        setPreflightStatus("done");
+      })
+      .catch(() => {
+        if (preflightRequestRef.current !== requestId) return;
+        setPreflightStatus("done");
+      });
+  }, []);
+
+  const closeConsent = useCallback(() => setConsentOpen(false), []);
+
   const confirmDownload = useCallback(() => {
     setConsentOpen(false);
-    start(webgpu ? "webgpu" : "wasm");
-  }, [start, webgpu]);
+    const device =
+      preflight?.webgpuAdapter === false ? "wasm" : webgpu ? "webgpu" : "wasm";
+    start(device);
+  }, [preflight, start, webgpu]);
 
   const runPrompt = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
@@ -205,11 +246,11 @@ export function LocalAIPanel({
         type: "generate",
         prompt: text,
         system: buildLocalAISystemPrompt(entry),
-        device: webgpu ? "webgpu" : "wasm",
+        device: activeDevice,
         maxNewTokens: 128,
       });
     },
-    [knowledge, prompt, status, webgpu]
+    [activeDevice, knowledge, prompt, status]
   );
 
   const cancel = useCallback(() => {
@@ -232,8 +273,36 @@ export function LocalAIPanel({
     setContextUsed(null);
     setPrompt("");
     setStatus("idle");
-    setNotice("Sesi AI lokal dibersihkan dari tab ini.");
+    setNotice(
+      "Sesi di tab ini dibersihkan. Cache model tetap tersimpan; gunakan “Hapus cache model” untuk menghapus unduhan."
+    );
   }, [terminate]);
+
+  const clearCache = useCallback(async () => {
+    setCacheBusy(true);
+    try {
+      const result = await clearLocalModelCache();
+      if (!result.supported) {
+        setNotice(
+          "Browser ini tidak menyediakan Cache Storage, jadi cache model tidak dapat dihapus dari halaman ini."
+        );
+      } else if (result.deleted.length === 0) {
+        setNotice(
+          "Tidak ada cache model yang ditemukan. Mungkin model belum pernah diunduh atau cache sudah dibersihkan."
+        );
+      } else {
+        setNotice(
+          `Cache model dihapus (${result.deleted.length} cache). Unduhan berikutnya akan mengambil ulang ±750 MB.`
+        );
+      }
+    } catch {
+      setNotice(
+        "Cache model tidak dapat dihapus. Coba bersihkan data situs dari pengaturan browser."
+      );
+    } finally {
+      setCacheBusy(false);
+    }
+  }, []);
 
   return (
     <section
@@ -258,7 +327,13 @@ export function LocalAIPanel({
         <dt className="font-medium text-text">Unduhan</dt>
         <dd>{MODEL_SIZE}, sekali klik</dd>
         <dt className="font-medium text-text">WebGPU</dt>
-        <dd>{webgpu ? "terdeteksi" : "tidak terdeteksi (WebAssembly)"}</dd>
+        <dd>
+          {preflight?.webgpuAdapter === false
+            ? "tidak dapat diinisialisasi (WebAssembly)"
+            : webgpu
+              ? "terdeteksi"
+              : "tidak terdeteksi (WebAssembly)"}
+        </dd>
       </dl>
 
       {notice && (
@@ -297,7 +372,7 @@ export function LocalAIPanel({
         <div className="mt-4">
           <button
             type="button"
-            onClick={() => setConsentOpen(true)}
+            onClick={openConsent}
             className="rounded-lg bg-primary px-5 py-3 text-sm font-medium text-white hover:bg-primary-hover btn-focus"
           >
             Coba AI lokal
@@ -405,16 +480,37 @@ export function LocalAIPanel({
         </p>
       )}
 
-      {(status === "ready" ||
-        status === "generating" ||
-        status === "error") && (
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-4 rounded-lg border border-danger/50 px-4 py-2 text-sm text-danger hover:bg-danger/5 btn-focus"
-        >
-          Hapus sesi AI lokal
-        </button>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        {(status === "ready" ||
+          status === "generating" ||
+          status === "error") && (
+          <button
+            type="button"
+            onClick={reset}
+            className="rounded-lg border border-danger/50 px-4 py-2 text-sm text-danger hover:bg-danger/5 btn-focus"
+          >
+            Hapus sesi AI lokal
+          </button>
+        )}
+
+        {hydrated && cacheSupported && (
+          <button
+            type="button"
+            onClick={() => void clearCache()}
+            disabled={cacheBusy || status === "loading"}
+            className="rounded-lg border border-border px-4 py-2 text-sm text-text hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60 btn-focus"
+          >
+            {cacheBusy ? "Menghapus cache…" : "Hapus cache model"}
+          </button>
+        )}
+      </div>
+
+      {hydrated && cacheSupported && (
+        <p className="mt-2 text-xs text-muted-text">
+          “Hapus cache model” menghapus bobot ±750 MB dari Cache Storage.
+          Unduhan berikutnya akan mengambil ulang; cache HTTP library tetap
+          dikelola browser.
+        </p>
       )}
 
       <AIConsentModal
@@ -422,7 +518,9 @@ export function LocalAIPanel({
         modelName={MODEL_LABEL}
         modelSizeLabel={MODEL_SIZE}
         webgpuAvailable={webgpu}
-        onCancel={() => setConsentOpen(false)}
+        preflightStatus={preflightStatus}
+        preflight={preflight}
+        onCancel={closeConsent}
         onConfirm={confirmDownload}
       />
     </section>

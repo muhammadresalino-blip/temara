@@ -95,8 +95,13 @@ export default function PrivacyPage() {
                 sesi AI lokal” menghentikan worker dan melepas model dari memori.
               </li>
               <li>
-                Browser dapat menyimpan file model di cache sampai kamu
-                membersihkan data situs di pengaturan browser.
+                Browser dapat menyimpan file model di cache. Tombol “Hapus cache
+                model” di{" "}
+                <Link href="/labs" className="font-medium text-primary underline">
+                  /labs
+                </Link>{" "}
+                menghapus cache model yang dikelola aplikasi; cache HTTP untuk
+                library tetap dikelola browser.
               </li>
               <li>
                 Panel lokal tidak melewati pipeline keselamatan server. Karena

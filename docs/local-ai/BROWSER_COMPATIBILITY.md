@@ -54,11 +54,17 @@ default until the target device matrix proves otherwise.
 - Slow device → user can press "Batalkan"/"Hentikan"; worker terminates and
   memory is released.
 - "Hapus sesi AI lokal" → terminates worker, clears response and prompt.
+- "Hapus cache model" → deletes model caches from Cache Storage (app-managed
+  names only); the browser HTTP cache is left to browser settings.
+- Storage below the model size → consent confirm is disabled with an explicit
+  message; nothing downloads.
 
 ## 5. Accessibility checks
 
 The consultation page test still runs axe-core against the real page. The `/labs`
-page has its own render tests, and the full suite (457 tests, 32 files) passes,
+page has its own render tests, and the full suite (476 tests, 34 files) passes,
 including the axe "no serious/critical violations" check. The consent dialog
 uses `role="dialog"`, `aria-modal`, labelled title/description, Escape to close,
-and focus moved to the confirm button.
+focus moved to the confirm button, a Tab focus trap, and focus restoration to the
+trigger. Device/storage warnings use `role="alert"` and unknown values are
+labelled as unknown rather than guessed.

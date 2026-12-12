@@ -61,7 +61,9 @@ Worker generates on-device → postMessage({ type: "result", content })
 Panel renders the reply in the tab, plus a link to the matched article
 ```
 
-Cancel/reset terminates the worker; the model is released from memory.
+Cancel/reset terminates the worker; the model is released from memory. A separate
+"Hapus cache model" action deletes app-managed model caches from Cache Storage;
+the browser's own HTTP cache remains under browser control.
 
 ## 3. Privacy boundary
 
@@ -93,19 +95,22 @@ Only code and model files are fetched. No user conversation payloads.
 | Store | Content | Cleared by |
 | --- | --- | --- |
 | Worker memory | model + generation state | worker termination / "Hapus sesi AI lokal" |
-| HTTP cache / Cache Storage | downloaded model files (browser-managed) | browser settings / clearing site data |
+| Cache Storage (model caches) | model weights downloaded by Transformers.js | "Hapus cache model" (only cache names matching the model library) |
+| HTTP cache | pinned library script and other browser-managed files | browser settings / clearing site data |
 | Temara session | existing cookie + server store | existing session controls |
 
 ## 6. Failure states
 
 1. No Worker → unavailable message, no external call.
 2. Consent declined → nothing downloads.
-3. Download/init error → error shown, worker discarded, retry available.
-4. Generation error → error shown, status returns to a recoverable state.
-5. User cancel → worker terminated, model released.
-6. Risky message → local crisis gate answers without invoking the model and
+3. Storage below the model size → consent confirm is disabled with an explicit
+   message; nothing downloads.
+4. Download/init error → error shown, worker discarded, retry available.
+5. Generation error → error shown, status returns to a recoverable state.
+6. User cancel → worker terminated, model released.
+7. Risky message → local crisis gate answers without invoking the model and
    without inventing phone numbers.
-7. Production CSP → allow-lists jsDelivr and Hugging Face hosts, so the download
+8. Production CSP → allow-lists jsDelivr and Hugging Face hosts, so the download
    works in production. `script-src` keeps `'unsafe-inline'` for the reasons in
    `LOCAL_AI_FEASIBILITY.md` §7.
 

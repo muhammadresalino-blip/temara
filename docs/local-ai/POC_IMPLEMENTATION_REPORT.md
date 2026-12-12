@@ -10,6 +10,7 @@ Status: PoC implemented at `/labs`, tested in a real browser, and building. Mobi
 | `components/AIConsentModal.tsx` | Accessible consent dialog shown before any download. |
 | `components/LocalAIPanel.tsx` | Feature detection, worker lifecycle, progress, test prompt, cancel/reset, safe unavailable state. |
 | `lib/local-ai-knowledge.ts` | Client-safe article matching, local crisis gate, and system-prompt builder. |
+| `lib/local-device-preflight.ts` | Storage/RAM/WebGPU/network probe and model-cache cleanup helpers. |
 | `modules/knowledge/local-ai-context.ts` | Server-only builder for static education excerpts passed to the panel. |
 | `app/labs/page.tsx` | Experiment page: panel, context source list, scope note, back link. |
 | `docs/local-ai/LOCAL_AI_FEASIBILITY.md` | Feasibility analysis. |
@@ -49,13 +50,14 @@ coherent Indonesian. This matches known `q4f16` WebGPU issues on some GPUs. See
 | Types | `npm run typecheck` | Pass |
 | Lint | `npm run lint` | Pass |
 | Build | `npm run build` | Pass — 23 routes generated |
-| Tests | `npx vitest run` | **457/457 pass, 32 files** |
+| Tests | `npx vitest run` | **476/476 pass, 34 files** |
 
 Included in those tests: the real consultation page render plus axe-core
 serious/critical check, unit tests for the knowledge matcher/crisis gate, a
 render check for `/labs` (including that `/consultation` no longer embeds the
-panel), and a fake-worker integration test proving the selected article reaches
-the system prompt while risky messages never reach the model.
+panel), preflight/storage-warning unit tests, cache-clearing tests, consent
+dialog focus-trap tests, and a fake-worker integration test proving the selected
+article reaches the system prompt while risky messages never reach the model.
 
 ### Real browser run (Chromium in the OpenCode desktop app, WebGPU)
 
@@ -71,6 +73,11 @@ The PoC was exercised end-to-end against `npm run dev`:
 | Cancel | Terminates worker, shows "Proses dihentikan…" |
 | Reset | Terminates worker, clears prompt and response |
 | Console | No application errors; only ONNX Runtime informational warnings |
+
+After this browser run, the consent dialog gained storage/RAM/WebGPU preflight
+warnings, a focus trap, and focus restoration; the panel gained a Cache Storage
+cleanup button. Those additions are covered by jsdom tests, not by a second
+750 MB download.
 
 Pipeline-only check: `SmolLM2-135M-Instruct` (`q4f16`, 112 MB) was also run to
 validate download → worker → generation quickly. Its output was not usable,

@@ -53,12 +53,15 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  delete (navigator as Navigator & { gpu?: unknown }).gpu;
 });
 
-function startPanel() {
+async function startPanel() {
   render(<LocalAIPanel knowledge={[sleepEntry]} />);
   fireEvent.click(screen.getByRole("button", { name: /Coba AI lokal/i }));
-  fireEvent.click(screen.getByRole("button", { name: /Unduh & mulai/i }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Unduh & mulai/i })
+  );
   const worker = FakeWorker.instances[0];
   expect(worker).toBeDefined();
   return worker;
@@ -73,7 +76,7 @@ function submit(text: string) {
 
 describe("LocalAIPanel", () => {
   it("adds the matched education context to the system prompt", async () => {
-    const worker = startPanel();
+    const worker = await startPanel();
 
     await act(async () => worker.emit({ type: "ready" }));
     submit("aku sulit tidur belakangan ini");
@@ -86,7 +89,7 @@ describe("LocalAIPanel", () => {
   });
 
   it("shows the model result and the context link", async () => {
-    const worker = startPanel();
+    const worker = await startPanel();
 
     await act(async () => worker.emit({ type: "ready" }));
     submit("aku sulit tidur belakangan ini");
@@ -105,7 +108,7 @@ describe("LocalAIPanel", () => {
   });
 
   it("blocks a risky message before it reaches the model", async () => {
-    const worker = startPanel();
+    const worker = await startPanel();
 
     await act(async () => worker.emit({ type: "ready" }));
     submit("aku mau bunuh diri");
@@ -114,5 +117,40 @@ describe("LocalAIPanel", () => {
       false
     );
     expect(screen.getByText(/tidak sendirian/i)).toBeInTheDocument();
+  });
+
+  it("uses WebAssembly when WebGPU cannot provide an adapter", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      configurable: true,
+      value: { requestAdapter: vi.fn(async () => null) },
+    });
+
+    render(<LocalAIPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Coba AI lokal/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Unduh & mulai/i })
+    );
+
+    const worker = FakeWorker.instances[0];
+    expect(worker.messages[0]).toMatchObject({ type: "init", device: "wasm" });
+  });
+
+  it("clears only model caches from Cache Storage", async () => {
+    const deleteMock = vi.fn(async () => true);
+    vi.stubGlobal("caches", {
+      keys: vi.fn(async () => ["transformers-cache", "unrelated-cache"]),
+      delete: deleteMock,
+    });
+
+    render(<LocalAIPanel />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Hapus cache model/i })
+    );
+
+    expect(
+      await screen.findByText(/Cache model dihapus \(1 cache\)/i)
+    ).toBeInTheDocument();
+    expect(deleteMock).toHaveBeenCalledWith("transformers-cache");
+    expect(deleteMock).not.toHaveBeenCalledWith("unrelated-cache");
   });
 });

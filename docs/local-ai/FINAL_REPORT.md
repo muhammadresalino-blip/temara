@@ -35,16 +35,16 @@ kualitas yang belum matang, dan belum adanya pengujian di perangkat mobile.
 | Tanpa biaya berulang | ✅ Rp0 (CDN & Hugging Face gratis) |
 | Tidak membuat situs terpisah | ✅ tetap di situs Temara, kini halaman `/labs` |
 | Bukan konsultasi penuh (hanya validasi) | ✅ panel uji terpisah |
-| Deteksi WebGPU/Worker | ✅ |
-| Info model + ukuran unduhan | ✅ ±750 MB |
-| Persetujuan sebelum unduh | ✅ modal aksesibel |
+| Deteksi WebGPU/Worker | ✅ + preflight penyimpanan/RAM/adapter |
+| Info model + ukuran unduhan | ✅ ±750 MB + peringatan kuota data |
+| Persetujuan sebelum unduh | ✅ modal aksesibel, focus trap, peringatan perangkat |
 | Progress unduhan | ✅ 0–100% dari worker |
 | Inferensi di Web Worker | ✅ `public/ai-worker.js` |
 | Prompt uji + tampilan hasil | ✅ |
 | Pembatalan | ✅ worker dihentikan, memori dilepas |
 | Penanganan error | ✅ status error yang jujur |
 | Status perangkat tak didukung | ✅ pesan aman, tanpa fallback |
-| Reset model + bersihkan sesi lokal | ✅ |
+| Reset model + bersihkan sesi lokal | ✅ reset worker + "Hapus cache model" |
 | Tidak ada analytics/transmisi teks | ✅ |
 | Dokumentasi permintaan jaringan & storage | ✅ |
 | Kegagalan tidak mengklaim AI palsu | ✅ |
@@ -59,6 +59,7 @@ kualitas yang belum matang, dan belum adanya pengujian di perangkat mobile.
 | `components/LocalAIPanel.tsx` | Deteksi fitur, siklus hidup worker, persetujuan, progress, prompt uji, cancel/reset. |
 | `components/AIConsentModal.tsx` | Dialog persetujuan aksesibel sebelum unduhan. |
 | `lib/local-ai-knowledge.ts` | Pencocokan artikel, gerbang krisis lokal, penyusun system prompt. |
+| `lib/local-device-preflight.ts` | Probe penyimpanan/RAM/WebGPU/jaringan dan pembersihan cache model. |
 | `modules/knowledge/local-ai-context.ts` | Penyusun konteks edukasi statis dari server. |
 | `app/labs/page.tsx` | Halaman eksperimen: panel, daftar konteks, catatan lingkup. |
 | `app/consultation/page.tsx` | Panel dipindah keluar; kini hanya tautan ke `/labs`. |
@@ -91,7 +92,7 @@ tidak diganggu.
 | Lint | `npm run lint` | ✅ bersih |
 | Tipe | `npm run typecheck` | ✅ lulus |
 | Build | `npm run build` | ✅ 24 route |
-| Tes | `npx vitest run` | ✅ **457/457**, 32 file |
+| Tes | `npx vitest run` | ✅ **476/476**, 34 file |
 
 Termasuk tes render halaman konsultasi nyata + axe-core (serious/critical),
 unit test pencocokan konteks + gerbang krisis, dan render `/labs` (termasuk

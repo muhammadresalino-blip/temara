@@ -68,8 +68,12 @@ There is **no** request that contains conversation text for inference. Requests
 
 - The model runs in the worker's memory; terminating the worker frees it.
 - The browser may cache downloaded model files through the HTTP cache / Cache
-  Storage. This is controlled by the browser and the "Hapus sesi AI lokal"
-  button, which stops the worker and clears the panel state in the tab.
+  Storage. The panel can delete app-managed model caches from Cache Storage
+  ("Hapus cache model"); it never touches unrelated caches. The HTTP cache for
+  the pinned library script remains under browser control.
+- Before downloading, the consent dialog asks the browser for free storage,
+  reported RAM, WebGPU adapter availability, and network hints. Unknown values
+  are shown as unknown and do not block consent; a clear storage shortfall does.
 - Temara's server session storage is unchanged (cookie + in-memory/Redis store).
 
 ## 6. Failure handling
