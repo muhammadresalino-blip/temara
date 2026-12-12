@@ -90,7 +90,7 @@ export function preflightWarnings(
     /^(slow-2g|2g|3g)$/i.test(preflight.effectiveType)
   ) {
     warnings.push(
-      `Jaringan terdeteksi ${preflight.effectiveType}. Sebaiknya tunggu Wi-Fi sebelum mengunduh ±750 MB.`
+      `Browser melaporkan jaringan ${preflight.effectiveType}. Sebaiknya tunggu Wi-Fi sebelum mengunduh ±750 MB.`
     );
   }
 

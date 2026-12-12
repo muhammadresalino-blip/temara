@@ -136,7 +136,7 @@ describe("AIConsentModal", () => {
       screen.getByText(/WebGPU terdeteksi tetapi tidak dapat diinisialisasi/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Jaringan terdeteksi 3g/i)
+      screen.getByText(/Browser melaporkan jaringan 3g/i)
     ).toBeInTheDocument();
   });
 });

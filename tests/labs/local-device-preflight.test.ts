@@ -85,7 +85,7 @@ describe("preflightWarnings", () => {
     const text = warnings.join(" ");
     expect(text).toMatch(/RAM 2 GB/i);
     expect(text).toMatch(/WebAssembly/i);
-    expect(text).toMatch(/Jaringan terdeteksi 3g/i);
+    expect(text).toMatch(/melaporkan jaringan 3g/i);
   });
 
   it("warns when data saver is on", () => {
